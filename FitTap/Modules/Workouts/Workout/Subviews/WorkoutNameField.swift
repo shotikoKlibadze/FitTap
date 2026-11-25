@@ -6,6 +6,8 @@ import SwiftUI
 struct WorkoutNameField: View {
     @Binding var name: String
     @Binding var color: WorkoutColor
+    /// The colors the palette offers.
+    let colors: [WorkoutColor]
 
     @FocusState private var isFocused: Bool
     @State private var width: CGFloat = 0
@@ -16,7 +18,7 @@ struct WorkoutNameField: View {
                 .focused($isFocused)
                 .font(FTFonts.body)
                 .foregroundStyle(FTColors.textPrimary)
-            WorkoutColorPicker(color: $color, expandedWidth: max(width - 32, 0))
+            WorkoutColorPicker(color: $color, colors: colors, expandedWidth: max(width - 32, 0))
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
@@ -33,7 +35,7 @@ private struct WorkoutNameFieldPreviewHost: View {
 
     var body: some View {
         ScrollView {
-            WorkoutNameField(name: $name, color: $color)
+            WorkoutNameField(name: $name, color: $color, colors: WorkoutColor.allCases)
                 .padding()
         }
         .background(FTColors.background)

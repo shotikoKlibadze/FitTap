@@ -31,16 +31,19 @@ struct WeekStrip: View {
         _currentWeek = currentWeek
         _selectedDay = selectedDay
         self.flashTrigger = flashTrigger
-        _scrolledWeek = State(initialValue: currentWeek.wrappedValue)
     }
 
     /// The ring is mid-flash.
     @State private var isFlashing = false
 
-    /// The page the scroll view reports. Scroll updates land without an
+    /// Where the strip is scrolled. Scroll updates land without an
     /// animation, so the strip republishes them to `currentWeek` inside one —
     /// the dots and everything the owner derives from the week then animate.
-    @State private var scrolledWeek: WeekStripWeek.ID?
+    @State private var position = ScrollPosition(idType: WeekStripWeek.ID.self)
+
+    /// Only a swipe changes the week; positions reported while the strip is
+    /// idle come from layout, not the user.
+    @State private var scrollPhase: ScrollPhase = .idle
 
     @Namespace private var cells
 
@@ -85,22 +88,34 @@ struct WeekStrip: View {
             }
             .contentMargins(.horizontal, Self.edgeInset, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $scrolledWeek)
+            // Centre-anchored: the week reported is the one under the centre.
+            .scrollPosition($position, anchor: .center)
             .scrollIndicators(.hidden)
-            PageDots(count: weeks.count, current: currentIndex)
+            .onScrollPhaseChange { _, phase in
+                scrollPhase = phase
+                // The swipe has settled: make sure its last page counts.
+                if phase == .idle { publish(scrolledWeek) }
+            }
+            // A starting position set before the scroll view has a width is
+            // dropped, and the strip opens on its first week. So the strip
+            // scrolls to the current week itself once it has one (and again
+            // after any resize).
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                guard width > 0, let currentWeek else { return }
+                position.scrollTo(id: currentWeek, anchor: .center)
+            }
+            StretchPageDots(count: weeks.count, current: currentIndex)
         }
         .onChange(of: scrolledWeek) { _, week in
-            guard let week, week != currentWeek else { return }
-            withAnimation(.smooth(duration: 0.3)) {
-                currentWeek = week
+            if scrollPhase == .interacting || scrollPhase == .decelerating {
+                publish(week)
             }
         }
         .onChange(of: currentWeek) { _, week in
             // The owner moved the week itself; scroll there.
-            if week != scrolledWeek {
-                withAnimation(.smooth(duration: 0.45)) {
-                    scrolledWeek = week
-                }
+            guard let week, week != scrolledWeek else { return }
+            withAnimation(.smooth(duration: 0.45)) {
+                position.scrollTo(id: week, anchor: .center)
             }
         }
         .onChange(of: flashTrigger) {
@@ -109,6 +124,19 @@ struct WeekStrip: View {
                 try? await Task.sleep(for: .milliseconds(220))
                 withAnimation(.easeIn(duration: 0.3)) { isFlashing = false }
             }
+        }
+    }
+
+    /// The page the scroll view is on.
+    private var scrolledWeek: WeekStripWeek.ID? {
+        position.viewID(type: WeekStripWeek.ID.self)
+    }
+
+    /// Hands a page the user swiped to up to the owner.
+    private func publish(_ week: WeekStripWeek.ID?) {
+        guard let week, week != currentWeek else { return }
+        withAnimation(.smooth(duration: 0.3)) {
+            currentWeek = week
         }
     }
 

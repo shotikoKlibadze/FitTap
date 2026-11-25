@@ -37,6 +37,8 @@ struct WorkoutView: View {
     @Binding var name: String
     @Binding var type: WorkoutType
     @Binding var color: WorkoutColor
+    /// The colors the palette offers while editing.
+    let availableColors: [WorkoutColor]
     @Binding var primaryMuscleGroup: MuscleGroup?
     @Binding var secondaryMuscleGroup: MuscleGroup?
     @Binding var exercises: [WorkoutExercise]
@@ -228,7 +230,7 @@ struct WorkoutView: View {
             }
             ZStack {
                 if isEditing {
-                    WorkoutNameField(name: $name, color: $color)
+                    WorkoutNameField(name: $name, color: $color, colors: availableColors)
                         .matchedGeometryEffect(id: MorphID.name, in: morph)
                         .transition(.opacity)
                 } else {
@@ -442,6 +444,7 @@ private struct WorkoutViewPreviewHost: View {
                 name: $name,
                 type: $type,
                 color: $color,
+                availableColors: WorkoutColor.allCases,
                 primaryMuscleGroup: $primary,
                 secondaryMuscleGroup: $secondary,
                 exercises: $exercises,

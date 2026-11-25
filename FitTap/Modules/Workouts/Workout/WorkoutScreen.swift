@@ -19,6 +19,7 @@ struct WorkoutScreen: View {
     @State private var isShowingDiscardAlert = false
     @State private var isShowingPlannedAlert = false
     @State private var isShowingSaveScopeAlert = false
+    @State private var isShowingColorTakenAlert = false
     @State private var pendingDiscard = Discard.leave
     @Environment(\.navigator) private var navigator
 
@@ -44,6 +45,7 @@ struct WorkoutScreen: View {
             name: $screenModel.name,
             type: $screenModel.type,
             color: $screenModel.color,
+            availableColors: screenModel.availableColors,
             primaryMuscleGroup: $screenModel.primaryMuscleGroup,
             secondaryMuscleGroup: $screenModel.secondaryMuscleGroup,
             exercises: $screenModel.exercises,
@@ -101,6 +103,12 @@ struct WorkoutScreen: View {
                 AppAlertAction("Change Date", action: screenModel.didTapChangeDate),
             ],
         )
+        .appAlert(
+            isPresented: $isShowingColorTakenAlert,
+            title: screenModel.colorTakenTitle,
+            message: screenModel.colorTakenMessage,
+            actions: [AppAlertAction("OK")],
+        )
     }
 
     private var saveScopeMessage: String {
@@ -116,27 +124,33 @@ struct WorkoutScreen: View {
         let name = screenModel.generalWorkoutName
         var actions: [AppAlertAction] = []
         if screenModel.isEditingDay {
-            actions.append(AppAlertAction("This Day") {
-                withAnimation(modeChange) { screenModel.save() }
-            })
-            actions.append(AppAlertAction("This Day + \(name)") {
-                withAnimation(modeChange) { screenModel.save(everywhere: true) }
-            })
+            actions.append(AppAlertAction("This Day") { save() })
+            actions.append(AppAlertAction("This Day + \(name)") { save(everywhere: true) })
         } else {
-            actions.append(AppAlertAction("Update \(name)") {
-                withAnimation(modeChange) { screenModel.save() }
-            })
+            actions.append(AppAlertAction("Update \(name)") { save() })
         }
-        // A planned day stays open on its edited self; the workout on its
-        // own is unchanged, so the screen closes.
-        actions.append(AppAlertAction("Save as New Workout") {
-            guard screenModel.isEditingDay else {
-                screenModel.saveAsNew()
-                return close()
-            }
-            withAnimation(modeChange) { screenModel.saveAsNew() }
-        })
+        actions.append(AppAlertAction("Save as New Workout", action: saveAsNew))
         return actions
+    }
+
+    /// Saves the edits and morphs back to reading. A color another workout
+    /// has is refused: nothing is saved and the alert says so.
+    private func save(everywhere: Bool = false) {
+        let saved = withAnimation(modeChange) { screenModel.save(everywhere: everywhere) }
+        if !saved { isShowingColorTakenAlert = true }
+    }
+
+    /// A planned day stays open on its edited self; the workout on its own
+    /// is unchanged, so the screen closes. The color is checked as in
+    /// `save(everywhere:)`.
+    private func saveAsNew() {
+        let staysOpen = screenModel.isEditingDay
+        let saved = withAnimation(staysOpen ? modeChange : nil) { screenModel.saveAsNew() }
+        guard saved else {
+            isShowingColorTakenAlert = true
+            return
+        }
+        if !staysOpen { close() }
     }
 
     /// Reading: "Edit". Editing an existing workout: "Cancel". A new workout
@@ -206,7 +220,10 @@ struct WorkoutScreen: View {
     /// reading.
     private func handleSave() {
         if screenModel.isNew {
-            screenModel.save()
+            guard screenModel.save() else {
+                isShowingColorTakenAlert = true
+                return
+            }
             return close()
         }
         guard screenModel.hasUnsavedChanges else {
@@ -216,7 +233,7 @@ struct WorkoutScreen: View {
             isShowingSaveScopeAlert = true
             return
         }
-        withAnimation(modeChange) { screenModel.save() }
+        save()
     }
 
     private func close() {

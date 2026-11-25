@@ -112,12 +112,14 @@ Depth is opt-in: the tab is a few summaries; everything else is one tap down.
 
 The Watch logs; the phone thinks. The companion app mirrors the current session.
 
+**No creating or editing on the Watch** (decided 2026-11-23). Workouts and exercises are created and edited on the iPhone only: both need names and settings, which a screen that small makes slow. The Watch shows the week and logs. Picking something that already exists is allowed: an empty day, today or later, has an Add Workout button that lists the user's workouts, shows the tapped one's exercises, and plans it. A planned workout that hasn't been started can be swiped away.
+
 | Feature | What it does | Why |
 |---|---|---|
-| **Watch logging** | Current exercise, the same weight/rep chips, one tap per set. Crown adjusts weight. | Phone stays in the bag. |
+| **Watch logging** | Current exercise, the same weight/rep chips, one tap per set. Crown adjusts weight. **Built 2026-11-23, first version:** Start Workout opens a session, one page per exercise, tap a set to check it (hold for failed), Easy/Medium/Hard once all are done, Finish sends the result to the phone. Not yet: changing reps or weight on the Watch. | Phone stays in the bag. |
 | **Rest timer on wrist** | Haptic when rest ends. | No looking at the phone. |
 | **Workout session recording** | Starts an `HKWorkoutSession` with the right activity type so HR, calories and duration are recorded by watchOS. | Gets the health data for free, shows in Fitness rings. |
-| **Start from iPhone** | "Start workout" on the phone launches the Watch app and starts the session there (`startWatchApp(toHandle:)`). Requires the FitTap Watch app installed. ⚠️ Whether the Watch must be worn and unlocked: verify on device. | The user starts where the phone already is; the Watch still records. |
+| **Start from iPhone** | **Tabled 2026-11-24:** it can only be done through HealthKit, so it waits until HealthKit work starts (capability on both apps, permission, a real `HKWorkoutSession` on the Watch, mirroring). "Start workout" on the phone launches the Watch app and starts the session there (`startWatchApp(toHandle:)`). Requires the FitTap Watch app installed. ⚠️ Whether the Watch must be worn and unlocked: verify on device. | The user starts where the phone already is; the Watch still records. |
 | **Mirrored session** | The Watch session mirrors to the iPhone (`startMirroringToCompanionDevice`): both show the same live timer and HR; pause, resume, end work from either. Only one workout session runs at a time, so FitTap replaces Apple's Workout app for that session. | Log on whichever device is in hand. |
 | **Live sync** | Sets logged on either device appear on the other within seconds. During a workout, sets travel as `Data` over the mirrored session (`sendToRemoteWorkoutSession(data:)`); outside a workout (history, templates, settings), via WatchConnectivity. The Watch owns the live session's sets; no duplicates or conflicts. Reference: [Knowledge/watchOS/README.md §3](../Knowledge/watchOS/README.md). | One source of truth. |
 | **Effort rating** | One tap on a 1–10 scale at the end of the session, in FitTap's own UI. Stored with the session; also written to HealthKit's workout effort score so Fitness and Training Load see it (⚠️ API not yet in Knowledge). | How hard it felt, for one tap; feeds progression nudges. |

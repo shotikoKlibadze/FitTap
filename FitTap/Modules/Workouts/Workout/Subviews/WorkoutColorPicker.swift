@@ -3,13 +3,16 @@ import SwiftUI
 
 /// The workout-color dot that morphs into a palette. Collapsed it is the
 /// 26 pt ring-and-dot; tapped, the ring itself grows into the border of a
-/// card holding every `WorkoutColor`, floating over whatever sits below —
+/// card holding the colors on offer, floating over whatever sits below —
 /// the dot's slot in the layout never changes size.
 struct WorkoutColorPicker: View {
     @Binding var color: WorkoutColor
+    /// The colors on offer, in palette order — the owner leaves out the ones
+    /// other workouts already use.
+    let colors: [WorkoutColor]
     /// Width of the open card; the owner knows how much room there is.
     var expandedWidth: CGFloat = 320
-    /// Colors per row. Ten rows the 28 colors in three lines, which keeps the
+    /// Colors per row. Ten rows all 28 colors in three lines, which keeps the
     /// open card short enough to stop above the muscle-group cards.
     var columns = 10
 
@@ -73,6 +76,13 @@ struct WorkoutColorPicker: View {
 
     private var palette: some View {
         VStack(spacing: 8) {
+            // Nothing to offer: every color belongs to a workout.
+            if colors.isEmpty {
+                Text("Every color is in use.")
+                    .font(FTFonts.footnote)
+                    .foregroundStyle(FTColors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ForEach(rows, id: \.first) { row in
                 HStack(spacing: 0) {
                     ForEach(row, id: \.self) { option in
@@ -91,8 +101,8 @@ struct WorkoutColorPicker: View {
     }
 
     private var rows: [[WorkoutColor]] {
-        stride(from: 0, to: WorkoutColor.allCases.count, by: columns).map {
-            Array(WorkoutColor.allCases[$0..<min($0 + columns, WorkoutColor.allCases.count)])
+        stride(from: 0, to: colors.count, by: columns).map {
+            Array(colors[$0..<min($0 + columns, colors.count)])
         }
     }
 
@@ -139,6 +149,8 @@ private struct WorkoutColorSwatch: View {
 #if DEBUG
 private struct WorkoutColorPickerPreviewHost: View {
     @State private var color = WorkoutColor.navy
+    /// As if other workouts had taken the first few.
+    private let colors = Array(WorkoutColor.allCases.dropFirst(5))
 
     var body: some View {
         ScrollView {
@@ -147,7 +159,7 @@ private struct WorkoutColorPickerPreviewHost: View {
                     .font(FTFonts.body)
                     .foregroundStyle(FTColors.textSecondary)
                 Spacer()
-                WorkoutColorPicker(color: $color, expandedWidth: 330)
+                WorkoutColorPicker(color: $color, colors: colors, expandedWidth: 330)
             }
             .padding(.horizontal, 16)
             .frame(height: 52)

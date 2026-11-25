@@ -58,6 +58,9 @@ final class WorkoutScreenModel {
         isEditing = workoutID == nil
         if let stored = storedWorkout {
             load(stored)
+        } else {
+            // A new workout starts on the first color nobody has.
+            color = availableColors.first ?? color
         }
     }
 
@@ -323,11 +326,68 @@ final class WorkoutScreenModel {
         generalWorkout?.name ?? name
     }
 
+    // MARK: - Colors
+
+    /// The colors the picker offers. A color belongs to one workout only, so
+    /// these are the ones no workout has yet — plus this workout's own, which
+    /// must stay selectable or it couldn't be kept. Creating "Leg Day" while
+    /// Push Day is rose: rose isn't offered. Editing Push Day: rose is.
+    var availableColors: [WorkoutColor] {
+        let taken = Set(workoutStore.templates.filter { $0.id != workoutID }.map(\.color))
+        let own = storedWorkout?.color
+        return WorkoutColor.allCases.filter { $0 == own || !taken.contains($0) }
+    }
+
+    /// Whether the draft's color may be saved — the check behind the picker,
+    /// for a color it never offered (a new workout when every color is
+    /// taken) or one that went while the screen was open.
+    ///
+    /// Updating a workout, any color the picker offers will do. Saved as a
+    /// new workout, the color must be one no workout has — the edited
+    /// workout's included, since that one stays and keeps its color.
+    private func canSaveColor(asNewWorkout: Bool) -> Bool {
+        if asNewWorkout {
+            return !workoutStore.templates.contains { $0.color == color }
+        }
+        return availableColors.contains(color)
+    }
+
+    /// No color is left for another workout: all of them are in use.
+    private var isOutOfColors: Bool {
+        Set(workoutStore.templates.map(\.color)).count == WorkoutColor.allCases.count
+    }
+
+    /// "Rose is already taken" — the alert after a save refused for its color.
+    var colorTakenTitle: String {
+        isOutOfColors ? "No colors left" : "\(color.rawValue.capitalized) is already taken"
+    }
+
+    /// "Push Day already uses this color. Choose another one."
+    var colorTakenMessage: String {
+        if isOutOfColors {
+            return "Every color already belongs to a workout. Delete a workout to free one up."
+        }
+        let owner = workoutStore.templates.first { $0.color == color }?.name ?? "Another workout"
+        return "\(owner) already uses this color. Choose another one."
+    }
+
+    // MARK: - Saving
+
     /// Writes the draft to the store. An existing workout goes back to
     /// reading; a new one is done — its screen closes. Opened from a day on
     /// Home, that day changes; with `everywhere`, the workout itself takes
     /// the same plan too, so every planned day following it shows it.
-    func save(everywhere: Bool = false) {
+    ///
+    /// - Returns: `false`, with nothing saved, when the color belongs to
+    ///   another workout (see `canSaveColor`); the Screen then says so.
+    func save(everywhere: Bool = false) -> Bool {
+        guard canSaveColor(asNewWorkout: isNew) else { return false }
+        writeDraft(everywhere: everywhere)
+        return true
+    }
+
+    /// The save itself, with no color check.
+    private func writeDraft(everywhere: Bool = false) {
         if isNew {
             workoutStore.add(workout)
             return
@@ -354,7 +414,12 @@ final class WorkoutScreenModel {
     /// only, as with "This Day"; it stays a day of the original
     /// workout. On its own, the workout keeps its stored values and the
     /// Screen closes.
-    func saveAsNew() {
+    ///
+    /// - Returns: `false`, with nothing saved, when a workout already has
+    ///   the color — as it does until the color is changed, since the
+    ///   original keeps its own.
+    func saveAsNew() -> Bool {
+        guard canSaveColor(asNewWorkout: true) else { return false }
         let new = WorkoutTemplate(
             name: newWorkoutName,
             color: color,
@@ -365,10 +430,12 @@ final class WorkoutScreenModel {
         ).asPlan()
         workoutStore.add(new)
         if isEditingDay {
-            save()
+            // No color check: the day shares the color with the new workout.
+            writeDraft()
         } else {
             cancelEditing()
         }
+        return true
     }
 
     /// The draft's name, numbered past the workouts that already use it.

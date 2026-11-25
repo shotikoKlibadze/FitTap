@@ -10,21 +10,78 @@
 		090334A03061116100BE2F9D /* NavigatorUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0903349F3061116100BE2F9D /* NavigatorUI */; };
 		090334A3306112F700BE2F9D /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 090334A2306112F700BE2F9D /* FactoryKit */; };
 		0903350C3061200000BE2F9D /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 0903350B3061200000BE2F9D /* DesignSystem */; };
+		099E8A2030AF30EC00A9C4EF /* FitTap Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		099E8A4030AF500000A9C4EF /* DesignFonts in Frameworks */ = {isa = PBXBuildFile; productRef = 099E8A4130AF500000A9C4EF /* DesignFonts */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		099E8A1E30AF30EC00A9C4EF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 09C2B553305DC8A90037C62D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 099E8A1530AF30EB00A9C4EF;
+			remoteInfo = "FitTap Watch App";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		099E8A2430AF30EC00A9C4EF /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolder = Product;
+			files = (
+				099E8A2030AF30EC00A9C4EF /* FitTap Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FitTap Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		09C2B55B305DC8A90037C62D /* FitTap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitTap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		099E8A4230AF500000A9C4EF /* Exceptions for "FitTap" folder in "FitTap Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Core/Logic/WeekCalendar.swift,
+				Core/Watch/WatchExercise.swift,
+				Core/Watch/WatchPlanRequest.swift,
+				Core/Watch/WatchRemoveRequest.swift,
+				Core/Watch/WatchSessionResult.swift,
+				Core/Watch/WatchSet.swift,
+				Core/Watch/WatchWeek.swift,
+				Core/Watch/WatchWorkout.swift,
+				Core/Watch/WatchWorkoutTemplate.swift,
+			);
+			target = 099E8A1530AF30EB00A9C4EF /* FitTap Watch App */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		099E8A1730AF30EB00A9C4EF /* FitTap Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "FitTap Watch App";
+			sourceTree = "<group>";
+		};
 		09C2B55D305DC8A90037C62D /* FitTap */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				099E8A4230AF500000A9C4EF /* Exceptions for "FitTap" folder in "FitTap Watch App" target */,
+			);
 			path = FitTap;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		099E8A1330AF30EB00A9C4EF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				099E8A4030AF500000A9C4EF /* DesignFonts in Frameworks */,
+			);
+		};
 		09C2B558305DC8A90037C62D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -40,6 +97,7 @@
 			isa = PBXGroup;
 			children = (
 				09C2B55D305DC8A90037C62D /* FitTap */,
+				099E8A1730AF30EB00A9C4EF /* FitTap Watch App */,
 				09C2B55C305DC8A90037C62D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				09C2B55B305DC8A90037C62D /* FitTap.app */,
+				099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,6 +114,27 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		099E8A1530AF30EB00A9C4EF /* FitTap Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 099E8A2130AF30EC00A9C4EF /* Build configuration list for PBXNativeTarget "FitTap Watch App" */;
+			buildPhases = (
+				099E8A1230AF30EB00A9C4EF /* Sources */,
+				099E8A1330AF30EB00A9C4EF /* Frameworks */,
+				099E8A1430AF30EB00A9C4EF /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				099E8A1730AF30EB00A9C4EF /* FitTap Watch App */,
+			);
+			name = "FitTap Watch App";
+			packageProductDependencies = (
+				099E8A4130AF500000A9C4EF /* DesignFonts */,
+			);
+			productName = "FitTap Watch App";
+			productReference = 099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
 		09C2B55A305DC8A90037C62D /* FitTap */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 09C2B566305DC8AA0037C62D /* Build configuration list for PBXNativeTarget "FitTap" */;
@@ -62,8 +142,12 @@
 				09C2B557305DC8A90037C62D /* Sources */,
 				09C2B558305DC8A90037C62D /* Frameworks */,
 				09C2B559305DC8A90037C62D /* Resources */,
+				099E8A2430AF30EC00A9C4EF /* Embed Watch Content */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				099E8A1F30AF30EC00A9C4EF /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				09C2B55D305DC8A90037C62D /* FitTap */,
@@ -85,9 +169,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2700;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2710;
 				TargetAttributes = {
+					099E8A1530AF30EB00A9C4EF = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					09C2B55A305DC8A90037C62D = {
 						CreatedOnToolsVersion = 27.0;
 					};
@@ -113,11 +200,17 @@
 			projectRoot = "";
 			targets = (
 				09C2B55A305DC8A90037C62D /* FitTap */,
+				099E8A1530AF30EB00A9C4EF /* FitTap Watch App */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		099E8A1430AF30EB00A9C4EF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 		09C2B559305DC8A90037C62D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
@@ -126,6 +219,11 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		099E8A1230AF30EB00A9C4EF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 		09C2B557305DC8A90037C62D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -133,7 +231,81 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		099E8A1F30AF30EC00A9C4EF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 099E8A1530AF30EB00A9C4EF /* FitTap Watch App */;
+			targetProxy = 099E8A1E30AF30EC00A9C4EF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		099E8A2230AF30EC00A9C4EF /* Debug configuration for PBXNativeTarget "FitTap Watch App" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XZ3GM4S56F;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = shotikoKlibadze.FitTap;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = shotikoKlibadze.FitTap.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Debug;
+		};
+		099E8A2330AF30EC00A9C4EF /* Release configuration for PBXNativeTarget "FitTap Watch App" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XZ3GM4S56F;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = shotikoKlibadze.FitTap;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = shotikoKlibadze.FitTap.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Release;
+		};
 		09C2B564305DC8AA0037C62D /* Debug configuration for PBXProject "FitTap" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -328,6 +500,14 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		099E8A2130AF30EC00A9C4EF /* Build configuration list for PBXNativeTarget "FitTap Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				099E8A2230AF30EC00A9C4EF /* Debug configuration for PBXNativeTarget "FitTap Watch App" */,
+				099E8A2330AF30EC00A9C4EF /* Release configuration for PBXNativeTarget "FitTap Watch App" */,
+			);
+			defaultConfigurationName = Release;
+		};
 		09C2B556305DC8A90037C62D /* Build configuration list for PBXProject "FitTap" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -387,6 +567,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 0903350A3061200000BE2F9D /* XCLocalSwiftPackageReference "Packages/DesignSystem" */;
 			productName = DesignSystem;
+		};
+		099E8A4130AF500000A9C4EF /* DesignFonts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0903350A3061200000BE2F9D /* XCLocalSwiftPackageReference "Packages/DesignSystem" */;
+			productName = DesignFonts;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

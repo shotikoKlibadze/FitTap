@@ -10,6 +10,7 @@ Ask Claude to "open the SwiftData guide" (or any name below), or open the link y
 |---|---|---|---|---|
 | SwiftData Rules | https://claude.ai/artifact/GbcaYPbSCSQY7AoLoT2Uth | How the app saves data: the layers, who may touch the database, the session lifecycle, how Stats counts, why each choice was made, build order | [SwiftDataRules.html](SwiftDataRules.html) · plan: [SwiftDataPlanning.md](../Planning/SwiftDataPlanning.md) | 2026-11-03 |
 | Coaching Guide | https://claude.ai/artifact/ViomeVRQHVRC7XkEPenoWA | How a logged session becomes the suggestion card: the seven rules, reps or weight, what the language model is given and writes, the streamed card, the fallback, how to test a wording change | [CoachingGuide.html](CoachingGuide.html) · rules: [CoachingRules.md](../FitTap/Coaching/CoachingRules.md) | 2026-11-17 |
+| Watch Guide | https://claude.ai/artifact/3JgPsDouAw6YWPanaHXLsG | How the Watch app works: the phone owns the data, the week it sends, the plan request that comes back, how a day's state is decided, adding a workout from the Watch (picker, workout details), swipe to delete a planned one, doing a workout on the Watch and how the phone saves it, why nothing is created or edited there, what's shared between the two apps, what's unproven | [WatchGuide.html](WatchGuide.html) · code: `FitTap/Core/Watch/`, `FitTap Watch App/` | 2026-11-23 |
 
 ## When a guide is made or updated
 

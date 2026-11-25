@@ -40,6 +40,13 @@ extension Container {
             .singleton
     }
 
+    /// Sends the week to the Apple Watch app whenever the sessions change.
+    @MainActor
+    var watchSyncManager: Factory<WatchSyncManager> {
+        self { MainActor.assumeIsolated { WatchSyncManager() } }
+            .singleton
+    }
+
     /// The language model behind the coach's words. One owner, so the
     /// model it loads ahead of time is there for whichever screen asks next.
     @MainActor

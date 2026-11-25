@@ -1,0 +1,345 @@
+<title>Watch Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one calm reading column; the phone, the week it sends, the request that comes back and the Watch each own a colour, and that colour follows them through every section. */
+:root {
+  --bg: #f6f5f0;
+  --surface: #ffffff;
+  --ink: #1d2420;
+  --muted: #5b655f;
+  --line: #e2e1d9;
+
+  /* one colour per part */
+  --phone: #d8573f;    --phone-soft: #fbe5e0;
+  --week: #2e8a5a;     --week-soft: #e1f2e8;
+  --request: #b8860b;  --request-soft: #fbf0d0;
+  --watch: #2f7fd1;    --watch-soft: #e3effb;
+  --later: #7b4fd6;    --later-soft: #eee7fb;
+
+  --display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --body: "Atkinson Hyperlegible", "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121614; --surface: #1b211e; --ink: #edf1ee; --muted: #a2ada6; --line: #2c3430;
+    --phone: #f08068;   --phone-soft: #331c17;
+    --week: #5cc58c;    --week-soft: #15291f;
+    --request: #e9c45a; --request-soft: #2b2510;
+    --watch: #6fb0f2;   --watch-soft: #16283a;
+    --later: #a98af0;   --later-soft: #241c38;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1b211e; --ink: #edf1ee; --muted: #a2ada6; --line: #2c3430;
+  --phone: #f08068;   --phone-soft: #331c17;
+  --week: #5cc58c;    --week-soft: #15291f;
+  --request: #e9c45a; --request-soft: #2b2510;
+  --watch: #6fb0f2;   --watch-soft: #16283a;
+  --later: #a98af0;   --later-soft: #241c38;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 780px; margin: 0 auto; padding-block: 48px 72px; display: grid; gap: 56px; }
+
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 4vw, 1.9rem); font-weight: 800; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; max-width: 65ch; }
+code { font: 500 0.86em var(--mono); background: var(--line); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.eyebrow { font: 700 0.78rem var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 18px; }
+.lead { font-size: 1.15rem; }
+
+header { display: grid; gap: 16px; }
+.swatches { display: flex; gap: 6px; }
+.swatches span { height: 10px; flex: 1; border-radius: 10px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 700 0.8rem var(--body); padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.pill.built { background: var(--week-soft); border-color: transparent; }
+.pill.open { background: var(--request-soft); border-color: transparent; }
+.pill.later { background: var(--later-soft); border-color: transparent; }
+
+/* the two devices and the two things that travel between them */
+.link { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
+.device { border-radius: 14px; padding: 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.device .name { font: 800 1.2rem var(--display); }
+.device .role { font: 700 0.78rem var(--body); letter-spacing: 0.1em; text-transform: uppercase; }
+.device.phone { background: var(--phone-soft); } .device.phone .name, .device.phone .role { color: var(--phone); }
+.device.watch { background: var(--watch-soft); } .device.watch .name, .device.watch .role { color: var(--watch); }
+.lanes { display: grid; gap: 12px; align-content: center; }
+.lane { border-radius: 12px; padding: 10px 14px; text-align: center; font: 700 0.92rem var(--body); display: grid; gap: 2px; }
+.lane b { font: 800 1.2rem var(--display); }
+.lane.week { background: var(--week-soft); color: var(--week); }
+.lane.request { background: var(--request-soft); color: var(--request); }
+.lane .down { display: none; }
+
+.rule-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 10px; }
+.rule-box ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* tables */
+.table { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 16px; overflow-x: auto; }
+.table table { border-collapse: collapse; width: 100%; min-width: 520px; }
+.table th { text-align: left; font: 700 0.76rem var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 12px 10px 8px; }
+.table td { padding: 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.table .say { color: var(--muted); font-size: 0.95rem; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.tag-week { color: var(--week); font-weight: 700; }
+.tag-request { color: var(--request); font-weight: 700; }
+
+/* the two messages side by side */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.sheet h3 { color: var(--week); }
+.sheet.back h3 { color: var(--request); }
+.sheet dl { margin: 0; display: grid; gap: 8px; }
+.sheet dt { font: 700 0.76rem var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sheet dd { margin: 0; }
+
+/* decisions */
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.fact .why { color: var(--muted); font-size: 0.95rem; }
+
+/* timeline */
+.timeline { display: grid; }
+.step { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 14px 0; border-top: 1px dashed var(--line); }
+.step:first-child { border-top: 0; }
+.step .when { font: 800 1rem var(--display); }
+
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.todo li { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.todo .tag { font: 700 0.72rem var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.todo .next .tag { color: var(--request); }
+.todo .big .tag { color: var(--later); }
+
+footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 20px; }
+
+@media (max-width: 620px) {
+  .link { grid-template-columns: 1fr; }
+  .lanes { grid-template-columns: 1fr 1fr; }
+  .lane .side { display: none; }
+  .lane .down { display: inline; }
+  .step { grid-template-columns: 1fr; gap: 4px; }
+  .pair, .facts { grid-template-columns: 1fr; }
+  .todo li { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+
+<div class="page">
+
+<header>
+  <div class="swatches">
+    <span style="background:var(--phone)"></span><span style="background:var(--week)"></span><span style="background:var(--request)"></span><span style="background:var(--watch)"></span><span style="background:var(--later)"></span>
+  </div>
+  <p class="eyebrow">FitTap · how the Watch app works</p>
+  <h1>Watch Guide</h1>
+  <p class="lead">How your week gets from the iPhone to your wrist, how a workout added on the Watch gets back to the phone, and which device is in charge of what.</p>
+  <div class="status">
+    <span class="pill built">Built: the week on the Watch</span>
+    <span class="pill built">Built: add a workout to an empty day</span>
+    <span class="pill built">Built: swipe to delete a planned workout</span>
+    <span class="pill open">Not proven yet: sync on the real Watch</span>
+    <span class="pill built">Built: doing a workout on the Watch</span>
+    <span class="pill later">Later: rest timer, heart rate, live sync</span>
+  </div>
+</header>
+
+<section>
+  <p class="eyebrow">The big picture</p>
+  <h2>The phone owns the data. The Watch shows it and asks.</h2>
+  <p>The Watch has no database. It keeps the last copy of the week the phone sent and draws it. When you add, delete or finish a workout on the Watch, the Watch doesn't save anything: it asks the phone to do it, and the result comes back inside the next week the phone sends.</p>
+  <div class="link">
+    <div class="device phone">
+      <div class="role">Owns the data</div>
+      <div class="name">iPhone</div>
+      <div>Your sessions and workouts live here, in SwiftData. <code>WatchSyncManager</code> watches both and sends a fresh week whenever either changes.</div>
+    </div>
+    <div class="lanes">
+      <div class="lane week"><span>The week</span><b><span class="side">→</span><span class="down">↓</span></b></div>
+      <div class="lane request"><span>Requests</span><b><span class="side">←</span><span class="down">↑</span></b></div>
+    </div>
+    <div class="device watch">
+      <div class="role">Shows and asks</div>
+      <div class="name">Watch</div>
+      <div><code>WatchStore</code> holds the last week it was sent. Home, the workout picker and the workout details read from it.</div>
+    </div>
+  </div>
+  <p class="muted">Both things travel over WatchConnectivity, Apple's link between an iPhone app and its Watch app. Neither needs the other app to be open at that moment.</p>
+</section>
+
+<section>
+  <p class="eyebrow">Hard rules</p>
+  <h2>What must stay true</h2>
+  <div class="rule-box">
+    <ul>
+      <li><b>Only the phone changes data.</b> The Watch asks; the phone decides and saves. With one owner there is never a question of which copy is right.</li>
+      <li><b>Nothing is created or edited on the Watch.</b> You pick from workouts that already exist, and you can take a planned one off its day. Building or changing a workout or an exercise on a screen that small is a job nobody wants, so it stays on the phone.</li>
+      <li><b>A finished workout is reported by position, not by id.</b> "Second exercise, first set: done." When the phone starts a session it gives its exercises and sets new ids, so the ids the Watch was sent no longer exist by then. The order never changes.</li>
+      <li><b>The Watch can never delete something you logged.</b> The phone removes a workout only while it is planned and not yet started. A request for one that is under way, done or missed is ignored.</li>
+      <li><b>The Watch never sees the app's own models.</b> Everything arrives ready to draw: a name, a colour, a line like "7 exercises · 29 sets". The Watch app stays small and can't drift from how the phone words things.</li>
+      <li><b>The Watch works out the dates itself.</b> The phone only says which workout is on which day. Today, this week, and planned or missed come from the Watch's own clock, so the screen is still right when the phone isn't nearby.</li>
+      <li><b>Two weeks are sent, not one.</b> This week and next. When Monday comes round and the phone hasn't sent anything new, the Watch already has the new week.</li>
+      <li><b>Every send carries the time it was sent.</b> The link refuses to send a week identical to the last one. A Watch that lost its copy, after a reinstall for example, would otherwise never get the same week again.</li>
+      <li><b>The Watch picks the new session's id.</b> The workout it shows right away and the one the phone saves are then the same one, and a request that arrives twice adds the workout once.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">What travels</p>
+  <h2>A week one way, requests the other</h2>
+  <div class="pair">
+    <div class="sheet">
+      <h3>The week · phone to Watch</h3>
+      <dl>
+        <div><dt>Holds</dt><dd>Every dated workout of this week and next, and the full list of your workouts. Each comes with its exercises and their sets already written out ("Bench Press", "3 × 10 · 20 kg", sets "10 × 20").</dd></div>
+        <div><dt>Sent when</dt><dd>A session, a workout or an exercise changes on the phone, the phone app starts, the Watch app gets installed, or the Watch app comes to the front while the phone app is running.</dd></div>
+        <div><dt>Delivery</dt><dd>Only the newest copy is kept. The Watch gets it when its app next runs, even if it arrived while the app was closed.</dd></div>
+        <div><dt>In code</dt><dd><code>WatchWeek</code>, sent as the application context.</dd></div>
+      </dl>
+    </div>
+    <div class="sheet back">
+      <h3>Requests · Watch to phone</h3>
+      <dl>
+        <div><dt>Holds</dt><dd>To plan: which workout, which day, and the id the new session should get. To remove: the id of the planned session. A finished workout: every set as done, failed or untouched, how each exercise felt, and when it started and ended.</dd></div>
+        <div><dt>Sent when</dt><dd>You tap Add Workout on a workout's details, swipe a planned workout and tap delete, or tap Finish Workout.</dd></div>
+        <div><dt>Delivery</dt><dd>Queued, in order, none dropped. The phone gets them when the phone app next runs, so adding a workout and then deleting it arrive that way round.</dd></div>
+        <div><dt>In code</dt><dd><code>WatchPlanRequest</code>, <code>WatchRemoveRequest</code> and <code>WatchSessionResult</code>, sent as user-info transfers.</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="muted">The two kinds of delivery are chosen on purpose. For the week only the latest copy matters, so older ones can be thrown away. A request must never be thrown away, so it waits in a queue.</p>
+</section>
+
+<section>
+  <p class="eyebrow">On the wrist</p>
+  <h2>How the Watch decides what a day shows</h2>
+  <p>The phone sends one fact per workout: done or not. The Watch combines that with its own clock.</p>
+  <div class="table">
+    <table>
+      <tr><th>The phone sent</th><th>The day is</th><th>The Watch shows</th></tr>
+      <tr><td>A workout, done</td><td>Any day</td><td><b>Done.</b> <span class="say">A filled dot; no Start button.</span></td></tr>
+      <tr><td>A workout, not done</td><td>Today or later</td><td><b>Planned.</b> <span class="say">The card with Start Workout. Swipe the card left to delete it.</span></td></tr>
+      <tr><td>A workout, not done</td><td>Already passed</td><td><b>Missed.</b></td></tr>
+      <tr><td>Nothing</td><td>Today or later</td><td><b>No workout,</b> with a dashed Add Workout button under it.</td></tr>
+      <tr><td>Nothing</td><td>Already passed</td><td><b>No workout.</b> <span class="say">No button: you can't plan the past.</span></td></tr>
+    </table>
+  </div>
+  <p class="muted">An example week, seen on a Saturday: Full body on Monday is done, Pull on Tuesday was never logged so it reads as missed, Saturday is empty and offers Add Workout, and Legs on Sunday is planned. This is the made-up week the Watch simulator shows.</p>
+</section>
+
+<section>
+  <p class="eyebrow">Adding a workout</p>
+  <h2>From a tap on the Watch to a session on the phone</h2>
+  <div class="rule-box">
+    <div class="timeline">
+      <div class="step"><div class="when" style="color:var(--watch)">An empty day</div><div>Today or a later day with nothing on it shows <b>Add Workout</b>. A tap opens the Choose Workout screen with every workout you have.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">Tap a workout</div><div>Its details open: a one-line summary, then each exercise with what's planned, such as "Bench Press, 3 × 10 · 20 kg". <b>Add Workout</b> sits at the end.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">Tap Add Workout</div><div>Both screens close and you are back on Home, with the workout on that day at once. The Watch is showing its own temporary copy; the phone doesn't know yet.</div></div>
+      <div class="step"><div class="when" style="color:var(--request)">The request leaves</div><div>The Watch queues a plan request for the phone, carrying the id it just gave that workout.</div></div>
+      <div class="step"><div class="when" style="color:var(--phone)">The phone checks it</div><div>Three questions: was this already added, does the workout still exist, and is the day today or later? If all three pass, the phone plans it exactly as if you had done it there.</div></div>
+      <div class="step"><div class="when" style="color:var(--week)">A new week comes back</div><div>The phone's data changed, so it sends a fresh week. It contains a session with the same id, and the Watch throws its temporary copy away. You see no change.</div></div>
+      <div class="step"><div class="when" style="color:var(--muted)">If the phone says no</div><div>Nothing comes back, and the temporary copy stays on the Watch until the Watch app restarts. This is a known gap; see what's left.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">Deleting one</div><div>Swipe a planned workout's card left and tap the red button. It leaves the day at once, and a remove request goes to the phone the same way. The Watch keeps it hidden even if an older week still lists it, and shows it again only if the phone reports it done.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">Working out</p>
+  <h2>From Start Workout to a saved session</h2>
+  <div class="rule-box">
+    <div class="timeline">
+      <div class="step"><div class="when" style="color:var(--watch)">Start Workout</div><div>The session covers Home. It ends from its last page. The system also shows an ✕ at the top left: it closes the session at once, without asking, and nothing is saved.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">The header</div><div>The exercise's name on the left, the time since you started on the right, and under them a row of short bars, one per exercise: the workout's colour once all its sets are checked, red if one failed, bright for the exercise in view, faint for the rest. The name and the timer are in the workout's colour too, and each set row carries a fade of it. Only the check keeps its green. It stays put; sets scroll under it and are never seen through it.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">Checking sets</div><div>Tap a set's check and it is done. Hold the check and it opens into two choices, done or failed, as on the phone. On the Watch the choice opens sideways into the row, because the first set sits right under the header.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">How it felt</div><div>Once every set of an exercise is done, Easy, Medium and Hard appear under the sets and the list scrolls so you can see them. A failed set already says it was hard, so then there is no question.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">Next exercise</div><div>It moves on by itself half a second after an exercise is finished: its effort picked, or its last set checked when one failed. You can also swipe sideways at any time. Only the sets slide; the header's name fades to the new exercise.</div></div>
+      <div class="step"><div class="when" style="color:var(--watch)">The last page</div><div>"All done?", how many sets were checked, then <b>Finish Workout</b> and <b>Cancel Workout</b>.</div></div>
+      <div class="step"><div class="when" style="color:var(--request)">Finish</div><div>The workout shows done on the Watch at once, and what you logged is queued for the phone.</div></div>
+      <div class="step"><div class="when" style="color:var(--phone)">The phone saves it</div><div>It starts the session, writes each set as done, failed or untouched, adds each exercise's effort, and stamps the session finished, exactly as working through it on the phone does. A result that arrives twice is saved once.</div></div>
+      <div class="step"><div class="when" style="color:var(--muted)">Cancel</div><div>It asks first, on the same page: "Nothing you checked will be saved", with <b>Yes, Cancel</b> and <b>Keep Going</b>. Keep Going sits where Cancel Workout was, so tapping twice by accident never drops a workout. After Yes, nothing is sent or saved and the workout is still planned.</div></div>
+    </div>
+  </div>
+  <p class="muted">While you work out, everything lives in the Watch's memory. Nothing reaches the phone until Finish.</p>
+</section>
+
+<section>
+  <p class="eyebrow">Decisions</p>
+  <h2>Choices that aren't obvious from the screens</h2>
+  <div class="facts">
+    <div class="fact"><h3>The sync starts when the app starts, not when a screen appears</h3><p class="why">The system can wake the phone app in the background to hand it a request. No screen is drawn then, so a sync started by a screen would never run.</p></div>
+    <div class="fact"><h3>Colours are worked out on the phone, for dark mode</h3><p class="why">The Watch is always dark and doesn't have the app's colour list. The phone sends the finished colour.</p></div>
+    <div class="fact"><h3>The shared types live in the iPhone folder</h3><p class="why">The week, the workout, the workout list entry, the request and the calendar rules are one file each, built into both apps. One definition means the two sides can't disagree on the shape of a message.</p></div>
+    <div class="fact"><h3>An old week still opens</h3><p class="why">A week sent before the workout list existed has no list in it. The Watch reads that as "no workouts yet" instead of failing.</p></div>
+    <div class="fact"><h3>Same three-part screens, simpler navigation</h3><p class="why">Watch screens keep the Screen, ScreenModel and View split. They push with the system's own navigation, because the phone's navigation library isn't part of the Watch app.</p></div>
+    <div class="fact"><h3>The simulator shows a made-up week</h3><p class="why">No phone sends anything to a Watch simulator. The sample exists only in debug builds running in the simulator, so a real Watch never shows it.</p></div>
+    <div class="fact"><h3>The Watch has its own small components</h3><p class="why">The phone's components are sized for a phone. The Watch shares the fonts and has its own colours, day cell, card and buttons. The dashed Add Workout button copies the phone's, at the size of Start Workout.</p></div>
+    <div class="fact"><h3>The 40 mm Watch scrolls</h3><p class="why">Home fits without scrolling from 42 mm up. Squeezing it further for the smallest case would hurt every other size.</p></div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">Where things live</p>
+  <h2>Folder map</h2>
+  <div class="table">
+    <table>
+      <tr><th>Place</th><th>What it holds</th></tr>
+      <tr><td><span class="dot" style="background:var(--phone)"></span><code>FitTap/Core/Watch/WatchSyncManager</code></td><td>The phone's side: sends the week, receives requests, plans or removes a workout, saves a finished one.</td></tr>
+      <tr><td><span class="dot" style="background:var(--phone)"></span><code>FitTap/App/FitTapApp</code></td><td>Starts the sync as the phone app launches.</td></tr>
+      <tr><td><span class="dot" style="background:var(--week)"></span><code>FitTap/Core/Watch/WatchWeek</code></td><td>The week message. Shared by both apps.</td></tr>
+      <tr><td><span class="dot" style="background:var(--week)"></span><code>FitTap/Core/Watch/WatchWorkout</code></td><td>One dated workout inside the week. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--week)"></span><code>FitTap/Core/Watch/WatchWorkoutTemplate</code></td><td>One entry of your workout list. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--week)"></span><code>FitTap/Core/Watch/WatchExercise</code></td><td>One exercise of a workout, written out. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--request)"></span><code>FitTap/Core/Watch/WatchPlanRequest</code></td><td>The request to plan a workout. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--request)"></span><code>FitTap/Core/Watch/WatchRemoveRequest</code></td><td>The request to remove a planned workout. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--request)"></span><code>FitTap/Core/Watch/WatchSessionResult</code></td><td>A workout done on the Watch, for the phone to save. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--week)"></span><code>FitTap/Core/Watch/WatchSet</code></td><td>One set of an exercise, written out. Shared.</td></tr>
+      <tr><td><span class="dot" style="background:var(--week)"></span><code>FitTap/Core/Logic/WeekCalendar</code></td><td>Where a week starts and which days are in it. Shared, so both devices agree.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/Core/WatchStore</code></td><td>The Watch's side: keeps the last week, holds what was just added, removed or finished, sends requests.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/Core/WatchWeekSample</code></td><td>The made-up week for the simulator.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/Home/</code></td><td>The first screen: the week strip and the selected day.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/WorkoutDetail/</code></td><td>One workout's exercises, with Add Workout at the end.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/Session/</code></td><td>Doing a workout: the header with its bar of exercises, the pages of sets, the effort pills, the finish page.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/ChooseWorkout/</code></td><td>The list of your workouts, opened by Add Workout.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/Components/</code></td><td>The Watch's day cell, workout card, dot, pill button, dashed add button and set check.</td></tr>
+      <tr><td><span class="dot" style="background:var(--watch)"></span><code>FitTap Watch App/Styling/WatchColors</code></td><td>The Watch's colours.</td></tr>
+    </table>
+  </div>
+  <p class="muted">To share another file with the Watch, it has to be added to the Watch target's exceptions list in the Xcode project. A new file in <code>FitTap/Core/Watch/</code> is not shared on its own.</p>
+</section>
+
+<section>
+  <p class="eyebrow">What's left</p>
+  <h2>Not built, or not proven</h2>
+  <ul class="todo">
+    <li class="next"><span>Sync on the real Watch. In the last test the phone sent four workouts and the Watch received nothing. The "time sent" fix was added after that and hasn't been tried on the devices.</span><span class="tag">Check next</span></li>
+    <li class="next"><span>The workout details screen and swipe to delete have been compiled but not run. Add Workout was opened once on the real Watch, where the list was empty because no week had arrived.</span><span class="tag">Check next</span></li>
+    <li><span>Whether iOS wakes the phone app for a waiting request. If it doesn't, the request arrives the next time you open FitTap on the phone.</span><span class="tag">Unverified</span></li>
+    <li><span>A request the phone turns down leaves its temporary workout on the Watch until the Watch app restarts.</span><span class="tag">Known gap</span></li>
+    <li class="next"><span>The session screen is compiled but has not been run: paging, moving on by itself, the hold-to-fail choice and the scroll to the effort pills are the parts to try first.</span><span class="tag">Check next</span></li>
+    <li><span>A session lives only in memory. If the Watch app is closed mid-workout, what was checked is lost.</span><span class="tag">Known gap</span></li>
+    <li><span>Reps and weight can't be changed on the Watch; sets are checked as planned.</span><span class="tag">Parked</span></li>
+    <li class="big"><span>Rest timer with a tap on the wrist, and sets showing up on the phone while you work out.</span><span class="tag">Later</span></li>
+    <li class="big"><span>Apple Health, and a live workout session on the Watch.</span><span class="tag">Later</span></li>
+  </ul>
+</section>
+
+<footer>Last updated 2026-11-23. Summarises the code in <code>FitTap/Core/Watch/</code> and <code>FitTap Watch App/</code>; when they disagree, the code wins.</footer>
+
+</div>

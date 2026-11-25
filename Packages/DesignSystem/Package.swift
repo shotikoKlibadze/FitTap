@@ -6,13 +6,26 @@ import PackageDescription
 // Compiler settings mirror the app target.
 let package = Package(
     name: "DesignSystem",
-    platforms: [.iOS("27.0")],
+    platforms: [.iOS("27.0"), .watchOS("27.0")],
     products: [
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
+        // Just the fonts, for the Watch app: the rest of the package is
+        // iOS-only (UIKit colors, glass, shaders).
+        .library(name: "DesignFonts", targets: ["DesignFonts"]),
     ],
     targets: [
         .target(
+            name: "DesignFonts",
+            swiftSettings: [
+                .defaultIsolation(MainActor.self),
+                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+                .enableUpcomingFeature("InferIsolatedConformances"),
+                .enableUpcomingFeature("MemberImportVisibility"),
+            ],
+        ),
+        .target(
             name: "DesignSystem",
+            dependencies: ["DesignFonts"],
             resources: [.process("Resources")],
             swiftSettings: [
                 .defaultIsolation(MainActor.self),
