@@ -2,12 +2,11 @@ import SwiftUI
 
 @main
 struct FitTapWatchApp: App {
-    /// What the iPhone last sent, kept for the app's whole life.
-    @State private var store = WatchStore()
+    @WKApplicationDelegateAdaptor private var appDelegate: WatchAppDelegate
 
     var body: some Scene {
         WindowGroup {
-            HomeScreen(store: store)
+            HomeScreen(store: appDelegate.store, workoutManager: appDelegate.workoutManager)
         }
     }
 }

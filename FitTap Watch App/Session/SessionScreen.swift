@@ -1,18 +1,15 @@
 import SwiftUI
 
-/// Working through a workout on the Watch, shown over Home. Its last page
-/// closes it: Finish saves the workout, Cancel drops it after asking. The
-/// system's ✕ at the top left also closes it, dropping the workout without
-/// asking.
+/// Working through a workout on the Watch, shown over Home while
+/// `WatchWorkoutManager` has one running, whichever device started it. Its
+/// last page ends it: Finish saves the workout, Cancel drops it after
+/// asking. Either way the manager closes it, and Home takes it off the
+/// screen.
 struct SessionScreen: View {
-    private let onClose: () -> Void
     @State private var screenModel: SessionScreenModel
 
-    /// - Parameter onClose: Called after Finish or Cancel; the owner takes
-    ///   the session off the screen.
-    init(store: WatchStore, workout: WatchWorkout, onClose: @escaping () -> Void) {
-        self.onClose = onClose
-        _screenModel = State(initialValue: SessionScreenModel(store: store, workout: workout))
+    init(workoutManager: WatchWorkoutManager) {
+        _screenModel = State(initialValue: SessionScreenModel(workoutManager: workoutManager))
     }
 
     var body: some View {
@@ -23,11 +20,8 @@ struct SessionScreen: View {
             checkedText: screenModel.checkedText,
             onChangeSet: screenModel.didChangeSet,
             onPickEffort: screenModel.didPickEffort,
-            onTapFinish: {
-                screenModel.didTapFinish()
-                onClose()
-            },
-            onTapCancel: onClose,
+            onTapFinish: screenModel.didTapFinish,
+            onTapCancel: screenModel.didTapCancel,
         )
     }
 }

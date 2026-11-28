@@ -37,6 +37,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		095A31CC30B752E500389651 /* FitTap-Watch-App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "FitTap-Watch-App-Info.plist"; sourceTree = "<group>"; };
 		099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FitTap Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		09C2B55B305DC8A90037C62D /* FitTap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitTap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -46,6 +47,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Core/Logic/WeekCalendar.swift,
+				Core/Watch/LiveWorkoutMessage.swift,
+				Core/Watch/LiveWorkoutSnapshot.swift,
 				Core/Watch/WatchExercise.swift,
 				Core/Watch/WatchPlanRequest.swift,
 				Core/Watch/WatchRemoveRequest.swift,
@@ -96,6 +99,7 @@
 		09C2B552305DC8A90037C62D = {
 			isa = PBXGroup;
 			children = (
+				095A31CC30B752E500389651 /* FitTap-Watch-App-Info.plist */,
 				09C2B55D305DC8A90037C62D /* FitTap */,
 				099E8A1730AF30EB00A9C4EF /* FitTap Watch App */,
 				09C2B55C305DC8A90037C62D /* Products */,
@@ -245,12 +249,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "FitTap Watch App/FitTap Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = XZ3GM4S56F;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FitTap-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitTap reads your heart rate and active calories to show them during and after your workouts.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitTap saves your workouts to Health so they count toward your Activity rings.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = shotikoKlibadze.FitTap;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -278,12 +286,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "FitTap Watch App/FitTap Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = XZ3GM4S56F;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FitTap-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitTap reads your heart rate and active calories to show them during and after your workouts.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitTap saves your workouts to Health so they count toward your Activity rings.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = shotikoKlibadze.FitTap;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -434,12 +446,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = FitTapIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = FitTap/FitTap.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = XZ3GM4S56F;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitTap reads your heart rate and active calories to show them during and after your workouts.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitTap saves your workouts to Health so they count toward your Activity rings.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -468,12 +483,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = FitTapIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = FitTap/FitTap.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = XZ3GM4S56F;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitTap reads your heart rate and active calories to show them during and after your workouts.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitTap saves your workouts to Health so they count toward your Activity rings.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

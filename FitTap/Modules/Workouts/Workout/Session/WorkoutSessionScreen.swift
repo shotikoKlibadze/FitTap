@@ -27,6 +27,8 @@ struct WorkoutSessionScreen: View {
             progressTitle: screenModel.progressTitle,
             progressSubtitle: screenModel.progressSubtitle,
             startedAt: screenModel.startedAt,
+            heartRate: screenModel.heartRate,
+            activeEnergy: screenModel.activeEnergy,
             exercises: $screenModel.exercises,
             catalog: screenModel.catalog,
             previous: screenModel.previous,
@@ -64,6 +66,15 @@ struct WorkoutSessionScreen: View {
         )
         // The cover's own stack would show an empty bar; the top area replaces it.
         .toolbarVisibility(.hidden, for: .navigationBar)
+        .task { screenModel.didAppear() }
+        // The Watch finished the workout, or ended it early.
+        .onChange(of: screenModel.endedElsewhere) { _, ending in
+            switch ending {
+            case .finished: close()
+            case .endedEarly: endWorkout()
+            case nil: break
+            }
+        }
     }
 
     /// Finishes; if the plan changed during the workout, asks first whether

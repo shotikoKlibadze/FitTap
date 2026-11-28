@@ -25,6 +25,10 @@ public enum FTIcons {
     public static let wandAndSparkles = Image(systemName: "wand.and.sparkles.inverse")
     /// The app's mark — a dumbbell, as on the onboarding welcome.
     public static let dumbbell = Image(systemName: "dumbbell.fill")
+    /// Heart rate, beside a live or recorded bpm.
+    public static let heart = Image(systemName: "heart.fill")
+    /// Active calories, beside a kcal figure.
+    public static let flame = Image(systemName: "flame.fill")
 }
 
 #if DEBUG
@@ -48,6 +52,8 @@ private let ftIconRows: [FTIconRow] = [
     FTIconRow(name: "chevronUp", image: FTIcons.chevronUp),
     FTIconRow(name: "trash", image: FTIcons.trash),
     FTIconRow(name: "dumbbell", image: FTIcons.dumbbell),
+    FTIconRow(name: "heart", image: FTIcons.heart),
+    FTIconRow(name: "flame", image: FTIcons.flame),
 ]
 
 private struct FTIconsPreviewHost: View {

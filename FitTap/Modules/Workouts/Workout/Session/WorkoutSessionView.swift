@@ -25,6 +25,10 @@ struct WorkoutSessionView: View {
     let progressTitle: String
     let progressSubtitle: String
     let startedAt: Date
+    /// Beats per minute now; nil when nothing measures it.
+    let heartRate: Double?
+    /// Active kilocalories so far; nil when nothing records them.
+    let activeEnergy: Double?
     @Binding var exercises: [WorkoutExercise]
     let catalog: [UUID: Exercise]
     /// The last time each exercise was done, by exercise id.
@@ -279,6 +283,8 @@ struct WorkoutSessionView: View {
                 title: progressTitle,
                 subtitle: progressSubtitle,
                 startedAt: startedAt,
+                heartRate: heartRate,
+                activeEnergy: activeEnergy,
             )
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { summaryHeight = $0 }
         }
@@ -317,6 +323,8 @@ private struct WorkoutSessionViewPreviewHost: View {
             progressTitle: "\(loggedCount) of \(setCount) sets",
             progressSubtitle: "\(exercises.filter { $0.sets.contains { $0.loggedAt == nil } }.count) exercises left",
             startedAt: .now.addingTimeInterval(-(18 * 60 + 42)),
+            heartRate: 142,
+            activeEnergy: 186,
             exercises: $exercises,
             catalog: catalog,
             previous: [exercises[0].exerciseID: PreviousLog(summary: "4 × 8 · 10 kg /side", failed: true)],

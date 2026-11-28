@@ -28,13 +28,21 @@ struct SessionExerciseItem: Identifiable, Hashable {
         isChecked && (!asksEffort || effort != nil)
     }
 
-    init(exercise: WatchExercise) {
+    /// One exercise of a live workout, with what's checked and rated in it
+    /// so far; without one, nothing is.
+    init(exercise: WatchExercise, in workout: LiveWorkoutSnapshot? = nil) {
         id = exercise.id
         name = exercise.name
         detail = exercise.detail
         sets = exercise.sets.enumerated().map { index, set in
-            SessionSetItem(id: set.id, number: index + 1, title: set.title, status: .open)
+            let status: WatchCompletionButton.Status = switch workout?.state(ofSet: set.id) ?? .open {
+            case .open: .open
+            case .done: .done
+            case .failed: .failed
+            }
+            return SessionSetItem(id: set.id, number: index + 1, title: set.title, status: status)
         }
+        effort = workout?.efforts[exercise.id].flatMap(WatchEffort.init(rawValue:))
     }
 }
 

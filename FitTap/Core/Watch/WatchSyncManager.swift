@@ -79,13 +79,22 @@ final class WatchSyncManager: NSObject {
     /// phone does: the session is started, each set takes what the Watch
     /// reported (done, failed or untouched), each exercise its effort, and
     /// the session is stamped finished. A result for a session that's gone
-    /// or already finished is ignored, so one arriving twice saves once.
+    /// or already finished is ignored, so one arriving twice saves once,
+    /// except that it can bring the Health workout's id a live finish
+    /// didn't (`LiveWorkoutManager`).
     ///
     /// > Important: Starting gives the session its own copy of the workout
     /// > with fresh ids, in the same order. That's why the result is read by
     /// > position, and why the copy returned by `start` is the one edited.
     private func finish(_ result: WatchSessionResult) {
-        guard let planned = sessionStore.session(id: result.sessionID), planned.endedAt == nil else { return }
+        guard let planned = sessionStore.session(id: result.sessionID) else { return }
+        guard planned.endedAt == nil else {
+            guard planned.healthKitWorkoutID == nil, let id = result.healthKitWorkoutID else { return }
+            var finished = planned
+            finished.healthKitWorkoutID = id
+            sessionStore.update(finished)
+            return
+        }
         guard var session = planned.startedAt == nil ? sessionStore.start(id: result.sessionID) : planned else { return }
         session.startedAt = result.startedAt
         let exerciseOrder = session.workout.exercises.indices.sorted {
@@ -103,6 +112,7 @@ final class WatchSyncManager: NSObject {
             session.workout.exercises[index].effort = logged.effort.flatMap(Effort.init(rawValue:))
         }
         session.endedAt = result.endedAt
+        session.healthKitWorkoutID = result.healthKitWorkoutID
         sessionStore.update(session)
     }
 
@@ -146,7 +156,7 @@ final class WatchSyncManager: NSObject {
     /// > Important: Every exercise is included, even one missing from the
     /// > catalog (it reads "Exercise"). The Watch reports a finished workout
     /// > by position, so dropping one here would shift every one after it.
-    private static func watchExercises(of workout: WorkoutTemplate, catalog: [UUID: Exercise]) -> [WatchExercise] {
+    static func watchExercises(of workout: WorkoutTemplate, catalog: [UUID: Exercise]) -> [WatchExercise] {
         workout.exercises.sorted { $0.order < $1.order }.map { entry in
             let exercise = catalog[entry.exerciseID]
             return WatchExercise(

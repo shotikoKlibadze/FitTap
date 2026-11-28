@@ -66,6 +66,38 @@ final class StatsStore {
         return Int((seconds / 60).rounded())
     }
 
+    /// Every time an exercise beat its best set from all earlier sessions,
+    /// oldest first: heavier, or as heavy for more reps, or held longer. An
+    /// exercise's first session sets no record; failed sets don't count.
+    func newBests() -> [NewBest] {
+        let sets = database.loggedSets(from: .distantPast, to: .distantFuture).filter { !$0.failed }
+        var records: [NewBest] = []
+        for exerciseSets in Dictionary(grouping: sets, by: \.exerciseID).values {
+            let bests = Dictionary(grouping: exerciseSets, by: \.sessionID).values
+                .compactMap { best(of: $0) }
+                .sorted { $0.loggedAt < $1.loggedAt }
+            var record: LoggedSet?
+            for best in bests {
+                if let current = record {
+                    guard current.rank < best.rank else { continue }
+                    records.append(NewBest(exerciseID: best.exerciseID, sessionID: best.sessionID, set: best, previous: current))
+                }
+                record = best
+            }
+        }
+        return records.sorted { $0.set.loggedAt < $1.set.loggedAt }
+    }
+
+    /// The new bests set in one session.
+    func newBests(inSession id: UUID) -> [NewBest] {
+        newBests().filter { $0.sessionID == id }
+    }
+
+    /// Sessions with at least one new best; History marks them "New best".
+    func sessionsWithNewBest() -> Set<UUID> {
+        Set(newBests().map(\.sessionID))
+    }
+
     /// The heaviest set, then the most reps, then the longest hold.
     private func best(of sets: [LoggedSet]) -> LoggedSet? {
         sets.max { $0.rank < $1.rank }

@@ -2,8 +2,9 @@ import DesignSystem
 import SwiftUI
 
 /// The Stats tab: the title, then sections stacked in one scroll, each a
-/// `SectionHeader` and a card. Suggestions, Calendar, Progression, Cardio and
-/// Balance. The calendar's months sit in a horizontal scroll, oldest first.
+/// `SectionHeader` and a card. Suggestions, History, Progression, Cardio and
+/// Balance. History's calendar months sit in a horizontal scroll, oldest
+/// first; tapping one opens that month's list of workouts.
 struct StatsView: View {
     let suggestion: StatsSuggestionItem?
     /// Oldest first; the view opens on the last.
@@ -17,6 +18,8 @@ struct StatsView: View {
     let onTapSuggestionsSeeAll: () -> Void
     let onTapSuggestion: (UUID) -> Void
     let onTapCalendarSeeAll: () -> Void
+    /// A month's calendar card, by the month's first day.
+    let onTapCalendarMonth: (Date) -> Void
     let onTapProgressionSeeAll: () -> Void
     let onTapProgression: (UUID) -> Void
     let onTapBalance: (String) -> Void
@@ -35,7 +38,7 @@ struct StatsView: View {
                         onTapSuggestion(suggestion.id)
                     }
                 }
-                sectionTitle("Calendar", isFirst: suggestion == nil, seeAllAction: onTapCalendarSeeAll)
+                sectionTitle("History", isFirst: suggestion == nil, seeAllAction: onTapCalendarSeeAll)
                 calendarPager
                 sectionTitle("Progression", seeAllAction: onTapProgressionSeeAll)
                 StatsProgressionCard(items: progressionItems, onTap: onTapProgression)
@@ -66,16 +69,19 @@ struct StatsView: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: gutter) {
                     ForEach(calendarMonths) { month in
-                        StatsCalendarCard(month: month)
-                            .containerRelativeFrame(.horizontal)
-                            // As on the Home week strip: a month shrinks a little
-                            // as it leaves and grows back as it settles, so the
-                            // swipe reads as depth, not a slide.
-                            .scrollTransition(axis: .horizontal) { content, phase in
-                                content
-                                    .scaleEffect(1 - abs(phase.value) * 0.12)
-                                    .opacity(1 - abs(phase.value) * 0.3)
-                            }
+                        Button { onTapCalendarMonth(month.id) } label: {
+                            StatsCalendarCard(month: month)
+                        }
+                        .buttonStyle(.plain)
+                        .containerRelativeFrame(.horizontal)
+                        // As on the Home week strip: a month shrinks a little
+                        // as it leaves and grows back as it settles, so the
+                        // swipe reads as depth, not a slide.
+                        .scrollTransition(axis: .horizontal) { content, phase in
+                            content
+                                .scaleEffect(1 - abs(phase.value) * 0.12)
+                                .opacity(1 - abs(phase.value) * 0.3)
+                        }
                     }
                 }
                 .scrollTargetLayout()
@@ -138,6 +144,7 @@ private struct StatsViewPreviewHost: View {
             onTapSuggestionsSeeAll: {},
             onTapSuggestion: { _ in },
             onTapCalendarSeeAll: {},
+            onTapCalendarMonth: { _ in },
             onTapProgressionSeeAll: {},
             onTapProgression: { _ in },
             onTapBalance: { _ in },

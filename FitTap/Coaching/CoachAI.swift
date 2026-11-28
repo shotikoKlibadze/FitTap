@@ -6,8 +6,9 @@ import FoundationModels
 /// Screens never touch a model session. They ask this for words and get
 /// them back; which model runs, how it is briefed, and what happens when
 /// it can't answer all stay in here. Today it writes the suggestion card
-/// on the progress screen; the Analysis screen's cloud call belongs here
-/// too when it is built.
+/// on the progress screen and the notes under each new best on a finished
+/// workout; the Analysis screen's cloud call belongs here too when it is
+/// built.
 ///
 /// The rules still decide. This only puts a decision that `CoachEngine`
 /// already made into words, and when the model is missing or refuses it
@@ -100,6 +101,48 @@ final class CoachAI {
             }
             // Leaving the screen stops the model instead of letting it
             // finish a card nobody will read.
+            continuation.onTermination = { _ in writing.cancel() }
+        }
+    }
+
+    /// Writes the note under one new best on a finished workout, piece by
+    /// piece: each value is the whole note so far. Like `card(for:weight:)`
+    /// it never fails: without the model, or if it refuses or breaks off,
+    /// the last value is the fixed text from `NewBestWording`.
+    func newBestNote(for facts: NewBestFacts) -> AsyncStream<String> {
+        let fixed = NewBestWording.text(for: facts)
+        let availability = SystemLanguageModel.default.availability
+        guard case .available = availability else {
+            Self.debugPrint("FIXED TEXT for the new best on \(facts.exerciseName). Model: \(availability)")
+            return AsyncStream { continuation in
+                continuation.yield(fixed)
+                continuation.finish()
+            }
+        }
+        // A session of its own: the suggestion card's waiting session is
+        // briefed for suggestions.
+        let session = LanguageModelSession(instructions: NewBestPrompt.instructions)
+        let prompt = NewBestPrompt.prompt(for: facts)
+        Self.debugPrint("ASKING THE MODEL about the new best on \(facts.exerciseName)")
+
+        return AsyncStream { continuation in
+            let writing = Task {
+                do {
+                    var latest = ""
+                    for try await snapshot in session.streamResponse(to: prompt, generating: NewBestCopy.self) {
+                        guard let note = snapshot.content.note, !note.isEmpty else { continue }
+                        latest = note
+                        continuation.yield(note)
+                    }
+                    Self.debugPrint("MODEL WROTE: \(latest)")
+                } catch is CancellationError {
+                    Self.debugPrint("STOPPED: the screen went away before the note was finished")
+                } catch {
+                    Self.debugPrint("FIXED TEXT for the new best on \(facts.exerciseName). The model failed: \(error)")
+                    continuation.yield(fixed)
+                }
+                continuation.finish()
+            }
             continuation.onTermination = { _ in writing.cancel() }
         }
     }

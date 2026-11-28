@@ -8,15 +8,22 @@ import SwiftUI
 @Observable
 final class HomeScreenModel {
     private let store: WatchStore
+    private let workoutManager: WatchWorkoutManager
     private let calendar = WeekCalendar.calendar
     private(set) var selectedDay: Date
     var destination: HomeScreenDestination?
-    /// The workout being done, shown over Home.
-    var session: WatchWorkout?
 
-    init(store: WatchStore) {
+    init(store: WatchStore, workoutManager: WatchWorkoutManager) {
         self.store = store
+        self.workoutManager = workoutManager
         selectedDay = WeekCalendar.calendar.startOfDay(for: .now)
+    }
+
+    /// A workout is running, started here or on the iPhone; it shows over
+    /// Home. Closing it from outside (the system's ✕) cancels it.
+    var isWorkingOut: Bool {
+        get { workoutManager.workout != nil }
+        set { if !newValue { workoutManager.cancel() } }
     }
 
     private var today: Date {
@@ -75,11 +82,8 @@ final class HomeScreenModel {
     }
 
     func didTapStart(_ workoutID: UUID) {
-        session = store.week.workouts.first { $0.id == workoutID }
-    }
-
-    func didCloseSession() {
-        session = nil
+        guard let workout = store.week.workouts.first(where: { $0.id == workoutID }) else { return }
+        workoutManager.start(workout)
     }
 
     private func workouts(on day: Date) -> [WatchWorkout] {

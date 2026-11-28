@@ -34,7 +34,7 @@ The core of the app. Everything else exists to make this faster or to show what 
 | **Bodyweight exercises** | Reps only, optional added weight. (`ExerciseKind.bodyweight`.) | Pull-ups and dips without a fake weight field. |
 | **Cardio done check** | Cardio rows get the same check as sets (tap to log, hold to fail), so a finished run also gets the "How did it feel?" tab. Parked earlier; needed before cardio stats mean anything. | One tap closes a run the way it closes a set. |
 | **Rest timer** | Starts automatically after a set is logged. Shows on Watch and Lock Screen / Live Activity. | Zero taps; the user never opens a stopwatch. |
-| **Exercise difficulty tray** | When every set on an exercise card is marked done, a small tray slides down from *behind* the card (outside it, bottom corners matching the card's radius, top edge hidden under the card) asking **Easy · Medium · Hard**. One tap stores the rating on that exercise for this session and the tray tucks back. Optional: ignoring it is fine, and it retracts if the user adds another set. If any set carries a failure flag, "Hard" is preselected. ⚠️ Overlaps the session-level **Effort rating** (§5): decide whether the session score is derived from these instead of asked separately. | Fills the gap the failure flag can't: "no failures" doesn't separate *barely made it* from *easy*. "Easy" twice in a row is the clearest signal to go up in weight. One tap, only once per exercise. |
+| **Exercise difficulty tray** | When every set on an exercise card is marked done, a small tray slides down from *behind* the card (outside it, bottom corners matching the card's radius, top edge hidden under the card) asking **Easy · Medium · Hard**. One tap stores the rating on that exercise for this session and the tray tucks back. Optional: ignoring it is fine, and it retracts if the user adds another set. If any set carries a failure flag, "Hard" is preselected. The session's effort is derived from these, not asked separately (**Effort rating**, §5, decided 2026-11-26). | Fills the gap the failure flag can't: "no failures" doesn't separate *barely made it* from *easy*. "Easy" twice in a row is the clearest signal to go up in weight. One tap, only once per exercise. |
 | **Quick notes** | Optional one-line note on a set or session ("left knee"). | Depth is opt-in; it's hidden until tapped. |
 
 ### Cardio reference: a real run (2026-10-31)
@@ -58,7 +58,13 @@ Shota's indoor run, recorded by Apple Watch in Apple's Workout app. It's the bas
 
 - **The run card shows four numbers:** distance, time, pace, average heart rate. Everything else is one level down or not shown.
 - **One level down (exercise detail):** splits and the heart-rate curve, for someone who wants them.
-- **Not shown:** calories (active and total), cadence, weather, humidity. They change no decision for our user. Calories may return with nutrition.
+- **Not shown:** total calories, cadence, weather, humidity. They change no decision for our user.
+- **Health numbers in a workout** (decided 2026-11-25; needs the HealthKit workout session on the Watch):
+  - **During:** the session header always shows heart rate now and active calories so far. No tap to expand.
+  - **After:** tapping a finished workout (Home → the workout screen for a done session) shows a summary card: duration, average heart rate with peak, **active calories**, and the heart-rate curve behind a tap. Strength adds progress vs last time; cardio adds distance and pace. Effort split (Easy / Medium / Hard per exercise) is a maybe.
+  - **Active calories only:** total adds resting energy, which is a formula, not a measurement (§6).
+  - **No Watch or no permission:** the heart-rate and calorie rows aren't shown at all.
+  - **Heart-rate zones: undecided**, leaning no; decide once real sessions can be looked at.
 - **Stats:** pace and distance over time per activity ("Cardio trends", §4). A **record day** when pace or distance beats the user's best; Apple's "Fastest 5K" is the same idea.
 - **Effort:** Apple asks 1–10; FitTap asks Easy / Medium / Hard. Map in both directions when syncing: Easy 1–4, Medium 5–6, Hard 7–10, and Hard writes 7. ⚠️ Confirm the HealthKit effort-score API before building.
 
@@ -121,11 +127,13 @@ The Watch logs; the phone thinks. The companion app mirrors the current session.
 | **Workout session recording** | Starts an `HKWorkoutSession` with the right activity type so HR, calories and duration are recorded by watchOS. | Gets the health data for free, shows in Fitness rings. |
 | **Start from iPhone** | **Tabled 2026-11-24:** it can only be done through HealthKit, so it waits until HealthKit work starts (capability on both apps, permission, a real `HKWorkoutSession` on the Watch, mirroring). "Start workout" on the phone launches the Watch app and starts the session there (`startWatchApp(toHandle:)`). Requires the FitTap Watch app installed. ⚠️ Whether the Watch must be worn and unlocked: verify on device. | The user starts where the phone already is; the Watch still records. |
 | **Mirrored session** | The Watch session mirrors to the iPhone (`startMirroringToCompanionDevice`): both show the same live timer and HR; pause, resume, end work from either. Only one workout session runs at a time, so FitTap replaces Apple's Workout app for that session. | Log on whichever device is in hand. |
-| **Live sync** | Sets logged on either device appear on the other within seconds. During a workout, sets travel as `Data` over the mirrored session (`sendToRemoteWorkoutSession(data:)`); outside a workout (history, templates, settings), via WatchConnectivity. The Watch owns the live session's sets; no duplicates or conflicts. Reference: [Knowledge/watchOS/README.md §3](../Knowledge/watchOS/README.md). | One source of truth. |
-| **Effort rating** | One tap on a 1–10 scale at the end of the session, in FitTap's own UI. Stored with the session; also written to HealthKit's workout effort score so Fitness and Training Load see it (⚠️ API not yet in Knowledge). | How hard it felt, for one tap; feeds progression nudges. |
+| **Live sync** | Sets logged on either device appear on the other within seconds. During a workout, sets travel as `Data` over the mirrored session (`sendToRemoteWorkoutSession(data:)`); outside a workout (history, templates, settings), via WatchConnectivity. Every tap is applied on both devices; the iPhone saves the sets, the recording device saves the HealthKit workout (decided 2026-11-25, [HealthKitPlanning.md](HealthKitPlanning.md)). Reference: [Knowledge/watchOS/README.md §3](../Knowledge/watchOS/README.md). | One source of truth. |
+| **Effort rating** | **Decided 2026-11-26:** no separate question. A **strength** workout's effort is the average of its exercises' Easy / Medium / Hard ratings, scored Easy 3, Medium 6, Hard 8 and shown on Apple's 1–10 scale (bands 1–4 Easy, 5–6 Medium, 7–10 Hard); unrated exercises are skipped, and with none rated no effort shows. Heart rate is not used for strength: it lags behind short heavy sets and would call a hard session easy. **Cardio** (later): Apple's estimated effort score when the Watch provides one, else the user's rating. Writing the score to HealthKit's workout effort so Fitness and Training Load see it is still planned (⚠️ API not yet in Knowledge; WWDC24 "What's new in HealthKit"). Built: `WorkoutHeroItem.effortScore(of:)`, shown on the workout details card. | Zero extra taps: the ratings already given per exercise. Feeds progression nudges. |
 | **Auto start/stop detection** | Suggests starting a session when motion and HR look like training; suggests ending when they stop. (Rules first; model later; see AI plan.) | Removes the Start tap. |
 
 ## 6. HealthKit
+
+How it's built: [HealthKitPlanning.md](HealthKitPlanning.md).
 
 | Feature | What it does | Why |
 |---|---|---|

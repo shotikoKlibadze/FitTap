@@ -145,6 +145,7 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
   <div class="status">
     <span class="pill built">Built: 7 rules</span>
     <span class="pill built">Built: card written live by the on-device model</span>
+    <span class="pill built">Built: new-best notes on a finished workout</span>
     <span class="pill later">Later: Analysis screen on the cloud model</span>
   </div>
 </header>
@@ -262,6 +263,34 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
 </section>
 
 <section>
+  <p class="eyebrow">A second job</p>
+  <h2>Notes on a new best</h2>
+  <p>Open a finished workout from History, and every exercise that beat its best set gets a card of its own: the old best, the new one, and a sentence or two from the on-device model about it. Same split as the suggestion card: Swift finds the record and formats every number, and the model only puts them into words.</p>
+  <div class="pair">
+    <div class="sheet">
+      <h3>Goes in</h3>
+      <pre><b>Exercise:</b> Bench Press
+<b>Better:</b> heavier
+<b>Now:</b> 22.5 kg × 6
+<b>Before:</b> 20 kg × 10
+<b>Stood:</b> 3 weeks</pre>
+    </div>
+    <div class="sheet out">
+      <h3>Comes out</h3>
+      <pre><b>Note:</b> Your heaviest bench yet, up from 20 kg, a best that had stood for 3 weeks.</pre>
+    </div>
+  </div>
+  <div class="rule-box">
+    <ul>
+      <li><b>What counts as a new best:</b> heavier than any earlier session's best set, or as heavy for more reps, or held longer. An exercise's first session sets no record, and failed sets never count. Worked out by <code>StatsStore.newBests()</code>.</li>
+      <li><b>One fresh model session per note</b>, written one card after another while the screen is open. Nothing is saved, as with the suggestion card.</li>
+      <li><b>The fallback</b> is <code>NewBestWording</code>: "Your heaviest Bench Press yet, up from 20 kg × 10. The old best had stood for 3 weeks."</li>
+    </ul>
+  </div>
+  <p class="muted">These prompts haven't been through the test runs the suggestion card had; the script only covers suggestions so far.</p>
+</section>
+
+<section>
   <p class="eyebrow">Where things live</p>
   <h2>Folder map</h2>
   <div class="table">
@@ -274,6 +303,8 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
       <tr><td><span class="dot" style="background:var(--words)"></span><code>Coaching/CoachAI</code></td><td>The only door to the language model.</td></tr>
       <tr><td><span class="dot" style="background:var(--words)"></span><code>Coaching/Writing/</code></td><td>The instructions and the three lines (<code>SuggestionPrompt</code>), and the shape the model fills (<code>SuggestionCopy</code>).</td></tr>
       <tr><td><span class="dot" style="background:var(--words)"></span><code>Coaching/SuggestionWording</code></td><td>The hand-written text for each suggestion: the fallback.</td></tr>
+      <tr><td><span class="dot" style="background:var(--words)"></span><code>Coaching/NewBestFacts</code>, <code>NewBestWording</code>, <code>Writing/NewBestPrompt</code>, <code>Writing/NewBestCopy</code></td><td>The new-best note: its formatted facts, its fallback, its instructions and the shape the model fills.</td></tr>
+      <tr><td><span class="dot" style="background:var(--card)"></span><code>Modules/Stats/WorkoutDetails/</code></td><td>The finished-workout screen; its screen model asks for the notes and shows a <code>NewBestCard</code> per record.</td></tr>
       <tr><td><span class="dot" style="background:var(--card)"></span><code>Modules/Stats/ExerciseProgress/</code></td><td>The progress screen; its screen model starts the card.</td></tr>
       <tr><td><span class="dot" style="background:var(--card)"></span><code>DesignSystem … SuggestionCard</code></td><td>The gold card itself, with its text animation.</td></tr>
       <tr><td><span class="dot" style="background:var(--card)"></span><code>ExerciseProgress/Helpers/ModelHintItem</code></td><td>The words of the small note and its alert, one set per reason the model is missing.</td></tr>
@@ -311,6 +342,6 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
   </ul>
 </section>
 
-<footer>Last updated 2026-11-17. Summarises the code in <code>FitTap/Coaching/</code> and the rules in <code>CoachingRules.md</code>; when they disagree, the code and that file win.</footer>
+<footer>Last updated 2026-11-26. Summarises the code in <code>FitTap/Coaching/</code> and the rules in <code>CoachingRules.md</code>; when they disagree, the code and that file win.</footer>
 
 </div>

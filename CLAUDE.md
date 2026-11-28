@@ -52,7 +52,7 @@ Most existing apps fail this user: too many fields, too many metrics, too much o
 - **Nutrition & diet** — food and diet plans folded into the same logging model.
 - **Apple Watch + Apple Health integration.**
 
-Detailed feature plans live in `Planning/` — [FeaturePlanning.md](Planning/FeaturePlanning.md) for the app and [AIFeaturePlanning.md](Planning/AIFeaturePlanning.md) for AI features, [AgentSystemPlanning.md](Planning/AgentSystemPlanning.md) for the agent setup, and [SwiftDataPlanning.md](Planning/SwiftDataPlanning.md) for persistence. Check them before building or proposing a feature; they are plans, not commitments, and this document still wins on scope.
+Detailed feature plans live in `Planning/` — [FeaturePlanning.md](Planning/FeaturePlanning.md) for the app and [AIFeaturePlanning.md](Planning/AIFeaturePlanning.md) for AI features, [AgentSystemPlanning.md](Planning/AgentSystemPlanning.md) for the agent setup, [SwiftDataPlanning.md](Planning/SwiftDataPlanning.md) for persistence, and [HealthKitPlanning.md](Planning/HealthKitPlanning.md) for HealthKit and live Watch sync. Check them before building or proposing a feature; they are plans, not commitments, and this document still wins on scope.
 
 ### Explicitly not building
 

@@ -34,6 +34,8 @@ nonisolated struct WatchSessionResult: Codable, Sendable, Hashable {
     let endedAt: Date
     /// Every exercise of the workout, in the order the phone sent them.
     let exercises: [Exercise]
+    /// The workout the Watch saved to Health, when it recorded one.
+    var healthKitWorkoutID: UUID? = nil
 
     static let userInfoKey = "session"
 }

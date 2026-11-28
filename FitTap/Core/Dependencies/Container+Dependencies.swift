@@ -47,6 +47,21 @@ extension Container {
             .singleton
     }
 
+    /// Health permission and what Health recorded for finished workouts.
+    @MainActor
+    var healthKitManager: Factory<HealthKitManager> {
+        self { MainActor.assumeIsolated { HealthKitManager() } }
+            .singleton
+    }
+
+    /// The workout happening now: recorded by the Watch and mirrored here,
+    /// or recorded here without one; keeps sets in step with the Watch.
+    @MainActor
+    var liveWorkoutManager: Factory<LiveWorkoutManager> {
+        self { MainActor.assumeIsolated { LiveWorkoutManager() } }
+            .singleton
+    }
+
     /// The language model behind the coach's words. One owner, so the
     /// model it loads ahead of time is there for whichever screen asks next.
     @MainActor

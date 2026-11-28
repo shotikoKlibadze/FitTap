@@ -16,6 +16,7 @@ struct StatsScreen: View {
             onTapSuggestionsSeeAll: screenModel.didTapSuggestionsSeeAll,
             onTapSuggestion: { screenModel.didTapSuggestion(id: $0) },
             onTapCalendarSeeAll: screenModel.didTapCalendarSeeAll,
+            onTapCalendarMonth: screenModel.didTapCalendarMonth,
             onTapProgressionSeeAll: screenModel.didTapProgressionSeeAll,
             onTapProgression: { screenModel.didTapProgression(id: $0) },
             onTapBalance: { screenModel.didTapBalance(id: $0) },

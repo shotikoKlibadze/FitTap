@@ -3,11 +3,13 @@ import SwiftUI
 /// The Watch app's first screen: this week, and the selected day's workout.
 struct HomeScreen: View {
     private let store: WatchStore
+    private let workoutManager: WatchWorkoutManager
     @State private var screenModel: HomeScreenModel
 
-    init(store: WatchStore) {
+    init(store: WatchStore, workoutManager: WatchWorkoutManager) {
         self.store = store
-        _screenModel = State(initialValue: HomeScreenModel(store: store))
+        self.workoutManager = workoutManager
+        _screenModel = State(initialValue: HomeScreenModel(store: store, workoutManager: workoutManager))
     }
 
     var body: some View {
@@ -29,11 +31,11 @@ struct HomeScreen: View {
                 }
             }
         }
-        // A workout in progress covers Home. The system puts its own ✕ at
-        // the top left, which closes the session like Cancel does, without
-        // asking; nothing is saved either way.
-        .fullScreenCover(item: $screenModel.session) { workout in
-            SessionScreen(store: store, workout: workout, onClose: screenModel.didCloseSession)
+        // A workout in progress covers Home, whichever device started it.
+        // The system puts its own ✕ at the top left, which cancels the
+        // workout like Cancel does, without asking; nothing is saved.
+        .fullScreenCover(isPresented: $screenModel.isWorkingOut) {
+            SessionScreen(workoutManager: workoutManager)
         }
     }
 }

@@ -1,0 +1,367 @@
+<title>HealthKit Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one calm reading column, same family as the other FitTap guides. Each part owns a colour that follows it through every section: iPhone coral, Watch blue, Health database red, FitTap's own data green, live messages amber, later purple. */
+:root {
+  --bg: #f6f5f0;
+  --surface: #ffffff;
+  --ink: #1d2420;
+  --muted: #5b655f;
+  --line: #e2e1d9;
+
+  --phone: #d8573f;    --phone-soft: #fbe5e0;
+  --watch: #2f7fd1;    --watch-soft: #e3effb;
+  --health: #c2185b;   --health-soft: #fbe3ec;
+  --fittap: #2e8a5a;   --fittap-soft: #e1f2e8;
+  --msg: #b8860b;      --msg-soft: #fbf0d0;
+  --later: #7b4fd6;    --later-soft: #eee7fb;
+
+  --display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --body: "Atkinson Hyperlegible", "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121614; --surface: #1b211e; --ink: #edf1ee; --muted: #a2ada6; --line: #2c3430;
+    --phone: #f08068;  --phone-soft: #331c17;
+    --watch: #6fb0f2;  --watch-soft: #16283a;
+    --health: #f2729f; --health-soft: #36151f;
+    --fittap: #5cc58c; --fittap-soft: #15291f;
+    --msg: #e9c45a;    --msg-soft: #2b2510;
+    --later: #a98af0;  --later-soft: #241c38;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1b211e; --ink: #edf1ee; --muted: #a2ada6; --line: #2c3430;
+  --phone: #f08068;  --phone-soft: #331c17;
+  --watch: #6fb0f2;  --watch-soft: #16283a;
+  --health: #f2729f; --health-soft: #36151f;
+  --fittap: #5cc58c; --fittap-soft: #15291f;
+  --msg: #e9c45a;    --msg-soft: #2b2510;
+  --later: #a98af0;  --later-soft: #241c38;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 780px; margin: 0 auto; padding-block: 48px 72px; display: grid; gap: 56px; }
+
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 4vw, 1.9rem); font-weight: 800; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; max-width: 65ch; }
+code { font: 500 0.86em var(--mono); background: var(--line); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.eyebrow { font: 700 0.78rem var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 18px; }
+.lead { font-size: 1.15rem; }
+
+header { display: grid; gap: 16px; }
+.swatches { display: flex; gap: 6px; }
+.swatches span { height: 10px; flex: 1; border-radius: 10px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 700 0.8rem var(--body); padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.pill.open { background: var(--msg-soft); border-color: transparent; }
+.pill.later { background: var(--later-soft); border-color: transparent; }
+
+/* big picture: two devices, the channel between them, two databases under them */
+.map { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
+.device { border-radius: 14px; padding: 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.device .name { font: 800 1.2rem var(--display); }
+.device .role { font: 700 0.78rem var(--body); letter-spacing: 0.1em; text-transform: uppercase; }
+.device ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.95rem; }
+.device.phone { background: var(--phone-soft); } .device.phone .name, .device.phone .role { color: var(--phone); }
+.device.watch { background: var(--watch-soft); } .device.watch .name, .device.watch .role { color: var(--watch); }
+.channel { display: grid; align-content: center; gap: 8px; text-align: center; max-width: 170px; }
+.channel .wire { background: var(--msg-soft); color: var(--msg); border-radius: 12px; padding: 12px 14px; font: 700 0.92rem var(--body); display: grid; gap: 2px; }
+.channel .wire b { font: 800 1.1rem var(--display); }
+.channel small { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.stores { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.store { border-radius: 14px; padding: 16px 18px; display: grid; gap: 6px; min-width: 0; }
+.store .name { font: 800 1.1rem var(--display); }
+.store.health { background: var(--health-soft); } .store.health .name { color: var(--health); }
+.store.fittap { background: var(--fittap-soft); } .store.fittap .name { color: var(--fittap); }
+
+.rule-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 10px; }
+.rule-box ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
+/* tables */
+.table { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 16px; overflow-x: auto; }
+.table table { border-collapse: collapse; width: 100%; min-width: 520px; }
+.table th { text-align: left; font: 700 0.76rem var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 12px 10px 8px; }
+.table td { padding: 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.table .say { color: var(--muted); font-size: 0.95rem; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.t-phone { color: var(--phone); font-weight: 700; }
+.t-watch { color: var(--watch); font-weight: 700; }
+.t-both { color: var(--msg); font-weight: 700; }
+
+/* the start stories */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.story { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.story.from-phone h3 { color: var(--phone); }
+.story.from-watch h3 { color: var(--watch); }
+.story ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* a tap travelling */
+.tap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tap div { border-radius: 12px; padding: 12px; font-size: 0.92rem; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.tap b { font: 800 0.98rem var(--display); }
+.tap .s1 { background: var(--watch-soft); } .tap .s1 b { color: var(--watch); }
+.tap .s2 { background: var(--msg-soft); } .tap .s2 b { color: var(--msg); }
+.tap .s3 { background: var(--phone-soft); } .tap .s3 b { color: var(--phone); }
+.tap .s4 { background: var(--fittap-soft); } .tap .s4 b { color: var(--fittap); }
+
+/* decisions */
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.fact .why { color: var(--muted); font-size: 0.95rem; }
+
+pre.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 0; overflow-x: auto; font: 500 0.86rem/1.7 var(--mono); }
+.tree .c { color: var(--muted); }
+
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.todo li { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.todo .n { font: 800 1.1rem var(--display); color: var(--muted); }
+.todo .tag { font: 700 0.72rem var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.questions { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 20px; }
+
+@media (max-width: 620px) {
+  .map { grid-template-columns: 1fr; }
+  .channel { max-width: none; }
+  .stores, .pair, .facts { grid-template-columns: 1fr; }
+  .tap { grid-template-columns: 1fr 1fr; }
+  .todo li { grid-template-columns: 2rem 1fr; }
+  .todo .tag { grid-column: 2; }
+}
+</style>
+
+<div class="page">
+
+<header>
+  <div class="swatches" aria-hidden="true">
+    <span style="background: var(--phone)"></span>
+    <span style="background: var(--msg)"></span>
+    <span style="background: var(--watch)"></span>
+    <span style="background: var(--health)"></span>
+    <span style="background: var(--fittap)"></span>
+  </div>
+  <div class="eyebrow">FitTap · plain-English guide</div>
+  <h1>HealthKit Guide</h1>
+  <p class="lead">How a workout gets its heart rate and calories, how you can start it on either the iPhone or the Watch, and how a set checked on one device shows up on the other while you train.</p>
+  <div class="status">
+    <span class="pill open">Built 2026-11-25</span>
+    <span class="pill">Summary card waits on design</span>
+    <span class="pill later">Not yet tested on devices</span>
+  </div>
+</header>
+
+<section>
+  <div class="eyebrow">The big picture</div>
+  <h2>One recorder, one link, two databases</h2>
+  <p>During a workout one device <b>records</b> (heart rate, calories, time) and the other <b>mirrors</b> it. With a Watch on, the Watch records. Without one, the iPhone records alone and gets heart rate from AirPods Pro 3 or a chest strap. A private link between the two carries every tap.</p>
+
+  <div class="map">
+    <div class="device phone">
+      <div class="role">Mirrors · saves sets</div>
+      <div class="name">iPhone</div>
+      <ul>
+        <li>Shows the same session live</li>
+        <li>Saves every set to FitTap's database</li>
+        <li>Shows heart rate and calories in the header</li>
+        <li>Records alone when there's no Watch</li>
+      </ul>
+    </div>
+    <div class="channel">
+      <div class="wire"><b>Live link</b>set done · effort · stats · finish</div>
+      <small>Exists only while a workout runs. Messages queue in order if an app is asleep.</small>
+    </div>
+    <div class="device watch">
+      <div class="role">Records</div>
+      <div class="name">Apple Watch</div>
+      <ul>
+        <li>Runs the real HealthKit workout</li>
+        <li>Measures heart rate and calories</li>
+        <li>Saves the workout to Health at the end</li>
+        <li>Keeps going alone if the phone is out of range</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stores">
+    <div class="store fittap">
+      <div class="name">FitTap's database</div>
+      <p>Sets, weights, reps, effort. The iPhone owns it, exactly as today.</p>
+    </div>
+    <div class="store health">
+      <div class="name">Health database</div>
+      <p>Heart rate, calories, duration. The recorder saves it; FitTap only keeps the workout's id and reads the numbers back.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Hard rules</div>
+  <h2>What never changes</h2>
+  <div class="rule-box">
+    <ul>
+      <li><b>The Watch records when it can.</b> It has the sensors. The iPhone records only when there's no Watch.</li>
+      <li><b>Sets live in FitTap, health numbers live in Health.</b> We store a link to the Health workout (<code>healthKitWorkoutID</code>), never a copy of its numbers.</li>
+      <li><b>Every tap goes both ways.</b> Whichever device you tap, the other one follows. If both are tapped at once, the last tap wins.</li>
+      <li><b>Permission is asked on your first Start Workout.</b> Without it, everything still works; the heart rate and calories just aren't shown.</li>
+      <li><b>Outside a workout, nothing changes.</b> The week, adding and removing workouts still go the way the Watch Guide describes.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Who does what</div>
+  <h2>The pieces</h2>
+  <div class="table">
+    <table>
+      <thead><tr><th>Piece</th><th>Lives on</th><th>Job</th></tr></thead>
+      <tbody>
+        <tr><td><span class="dot" style="background: var(--health)"></span><code>HealthKitManager</code></td><td class="t-phone">iPhone</td><td>Asks permission. Answers questions about a <b>finished</b> workout: duration, average and peak heart rate, calories, the heart-rate curve. The finish card and the finished-workout screen ask it.</td></tr>
+        <tr><td><span class="dot" style="background: var(--phone)"></span><code>LiveWorkoutManager</code></td><td class="t-phone">iPhone</td><td>Handles the workout happening <b>now</b>: receives the mirrored workout, or records its own without a Watch. Starts the Watch app. Sends and receives taps and saves them. Feeds the header's live numbers.</td></tr>
+        <tr><td><span class="dot" style="background: var(--watch)"></span><code>WatchWorkoutManager</code></td><td class="t-watch">Watch</td><td>Records the workout, mirrors it to the iPhone, sends heart rate and calories every few seconds, and saves the workout to Health at the end.</td></tr>
+        <tr><td><span class="dot" style="background: var(--msg)"></span><code>LiveWorkoutMessage</code></td><td class="t-both">Shared</td><td>The list of things that can travel over the live link.</td></tr>
+        <tr><td><span class="dot" style="background: var(--fittap)"></span><code>WatchSyncManager</code></td><td class="t-phone">iPhone, exists</td><td>Unchanged. Still sends the week and takes plan and remove requests, plus the end-of-workout result when the live link was down.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Why two managers on the iPhone: reading past workouts is a quick question asked from many screens; the live workout is one long thing that exists only while you train. Mixing them would make both harder to follow.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Starting</div>
+  <h2>Start on either device</h2>
+  <div class="pair">
+    <div class="story from-phone">
+      <h3>Tap Start Workout on the iPhone</h3>
+      <ol>
+        <li>FitTap starts the session, as today.</li>
+        <li>It opens the FitTap app on your Watch.</li>
+        <li>The Watch starts recording and links back.</li>
+        <li>The iPhone sends the Watch the session, with every exercise and set.</li>
+        <li>No Watch answers within a few seconds? The iPhone records on its own.</li>
+      </ol>
+    </div>
+    <div class="story from-watch">
+      <h3>Tap Start Workout on the Watch</h3>
+      <ol>
+        <li>The Watch starts recording, links to the iPhone and says which workout it is.</li>
+        <li>FitTap on the iPhone wakes up in the background and starts the same session.</li>
+        <li>The iPhone sends the session back so both use the same sets.</li>
+        <li>The iPhone can't open itself to the screen. Open the workout from Home to see it live; the lock-screen Live Activity comes later.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">During the workout</div>
+  <h2>One tap, both screens</h2>
+  <p>Say you check Bench Press set 2 on the Watch:</p>
+  <div class="tap">
+    <div class="s1"><b>Watch</b>Set 2 turns green right away.</div>
+    <div class="s2"><b>Live link</b>Sends "set done" with that set's id.</div>
+    <div class="s3"><b>iPhone</b>The same set turns green, about a second later.</div>
+    <div class="s4"><b>FitTap database</b>The iPhone saves it, like a tap made on the phone.</div>
+  </div>
+
+  <div class="table">
+    <table>
+      <thead><tr><th>Message</th><th>Goes</th><th>Means</th></tr></thead>
+      <tbody>
+        <tr><td><b>start</b></td><td class="t-watch">Watch → iPhone</td><td class="say">"I started this planned workout."</td></tr>
+        <tr><td><b>session</b></td><td class="t-phone">iPhone → Watch</td><td class="say">The whole workout: exercises and sets with their ids. Sent at the start, and again if you add, remove or reorder exercises on the phone.</td></tr>
+        <tr><td><b>set changed</b></td><td class="t-both">both ways</td><td class="say">A set became done, failed or open.</td></tr>
+        <tr><td><b>effort</b></td><td class="t-both">both ways</td><td class="say">An exercise was rated Easy, Medium or Hard.</td></tr>
+        <tr><td><b>stats</b></td><td class="t-watch">Watch → iPhone</td><td class="say">Heart rate now and calories so far, every few seconds.</td></tr>
+        <tr><td><b>finish</b> / <b>cancel</b></td><td class="t-both">both ways</td><td class="say">The workout ended, or was thrown away.</td></tr>
+        <tr><td><b>saved</b></td><td class="t-watch">Watch → iPhone</td><td class="say">"Your workout is in Health under this id."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Pause and resume need no message: HealthKit keeps them in step on its own.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Finishing</div>
+  <h2>How the summary gets its numbers</h2>
+  <div class="rule-box">
+    <ul>
+      <li>You tap Finish on either device. The Watch stops recording and saves the workout to Health.</li>
+      <li>It tells the iPhone the saved workout's id (the <b>saved</b> message). The iPhone has already marked the session done; now it keeps that id too.</li>
+      <li>If you tap Finish on the Watch, the iPhone's session screen closes by itself. If you end it early on the Watch, the iPhone's screen closes and the workout goes back to planned.</li>
+      <li>The finish card asks <code>HealthKitManager</code> for that workout's numbers and shows them. The saved workout can take a moment to reach the iPhone, so the card may wait briefly.</li>
+      <li>Later, opening that finished workout from Home asks the same question again. The numbers are always read from Health, never stored twice.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Why it's built this way</div>
+  <h2>Decisions</h2>
+  <div class="facts">
+    <div class="fact"><h3>Sets by id, not by position</h3><p class="why">Today the Watch reports "exercise 2, set 1". That breaks the moment you reorder exercises on the phone mid-workout. Sharing real ids keeps both sides pointing at the same set.</p></div>
+    <div class="fact"><h3>Live link, not WatchConnectivity</h3><p class="why">The workout's own link is fast, exists exactly while you train, and keeps messages in order while an app sleeps.</p></div>
+    <div class="fact"><h3>Last tap wins</h3><p class="why">One person, two devices. Tapping the same set on both within a second is rare, and the last tap is what you meant. Anything cleverer isn't worth it.</p></div>
+    <div class="fact"><h3>The old route stays as a backup</h3><p class="why">Leave the phone in the locker and the link drops. The Watch keeps going and sends the whole result at the end, as it does today.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Where things live</div>
+  <h2>Folder map</h2>
+<pre class="tree">FitTap/Core/Health/              <span class="c">iPhone</span>
+  HealthKitManager.swift         <span class="c">reads finished workouts</span>
+  LiveWorkoutManager.swift       <span class="c">the workout happening now</span>
+FitTap/Core/Watch/               <span class="c">shared with the Watch</span>
+  LiveWorkoutMessage.swift       <span class="c">what travels over the live link</span>
+FitTap Watch App/Core/
+  WatchWorkoutManager.swift      <span class="c">records on the Watch</span>
+Planning/HealthKitPlanning.md    <span class="c">the detailed plan</span></pre>
+</section>
+
+<section>
+  <div class="eyebrow">What's left</div>
+  <h2>Build order</h2>
+  <p>Each step works on its own, so it can ship before the next one starts.</p>
+  <ul class="todo">
+    <li><span class="n">0</span><span>Turn on HealthKit for both apps; ask permission on the first Start Workout</span><span class="tag">built</span></li>
+    <li><span class="n">1</span><span>The Watch records a real workout during today's session screen</span><span class="tag">built</span></li>
+    <li><span class="n">2</span><span>Read a finished workout's numbers (the summary card waits for its design)</span><span class="tag">built</span></li>
+    <li><span class="n">3</span><span>The iPhone records alone (AirPods or a strap); live heart rate and calories in the header</span><span class="tag">built</span></li>
+    <li><span class="n">4</span><span>Mirroring: Watch workouts show live on the iPhone, taps go both ways</span><span class="tag">built</span></li>
+    <li><span class="n">5</span><span>Start from the iPhone opens the Watch; after 15 seconds without an answer, the iPhone records</span><span class="tag">built</span></li>
+    <li><span class="n">6</span><span>Lock screen Live Activity; recovering after a crash</span><span class="tag">not started</span></li>
+  </ul>
+
+  <h3>To find out on real devices</h3>
+  <ul class="questions">
+    <li>What happens when you start on the iPhone and the Watch isn't on your wrist, and how long to wait before the iPhone records alone.</li>
+    <li>Whether the live link comes back by itself when the phone is back in range.</li>
+    <li>Whether AirPods Pro 3 heart rate reaches FitTap, not just Apple's Fitness app.</li>
+    <li>How quickly a workout saved on the Watch appears on the iPhone.</li>
+  </ul>
+</section>
+
+<footer>
+  Last updated 2026-11-25. Source of truth: <code>Planning/HealthKitPlanning.md</code>. Apple facts: <code>Knowledge/iOSHealthKit/</code> and <code>Knowledge/watchOS/</code> §3. Related: Watch Guide.
+</footer>
+
+</div>

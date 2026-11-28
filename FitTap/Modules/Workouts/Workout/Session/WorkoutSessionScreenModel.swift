@@ -5,6 +5,10 @@ import Foundation
 /// session as it happens; finishing stamps the end time. Ending it early
 /// throws the session away: one started just now is removed, a planned one
 /// goes back to planned with nothing logged.
+///
+/// The Watch can work on the same session at the same time
+/// (`LiveWorkoutManager`): its taps arrive as changes to the stored session,
+/// which this model follows, and it can finish or end the workout too.
 @MainActor
 @Observable
 final class WorkoutSessionScreenModel {
@@ -17,8 +21,13 @@ final class WorkoutSessionScreenModel {
     /// reordered, and sets added.
     var isEditing = false
     var exercises: [WorkoutExercise] = [] {
-        didSet { save() }
+        didSet {
+            guard !isApplyingStore else { return }
+            save()
+        }
     }
+    /// The Watch finished or ended the workout; the screen closes.
+    private(set) var endedElsewhere: EndedElsewhere?
     private(set) var title = ""
     private(set) var color: WorkoutColor = .green
     private(set) var startedAt = Date.now
@@ -30,6 +39,11 @@ final class WorkoutSessionScreenModel {
     private let sessionID: UUID
     /// Created by tapping Start, rather than planned beforehand.
     private let startedFresh: Bool
+    /// Taking the stored session's exercises, which needn't be saved back.
+    private var isApplyingStore = false
+    /// Finished or ended here: the stored session's end is this screen's own.
+    private var isClosing = false
+    private var hasAppeared = false
 
     @ObservationIgnored
     @Injected(\.workoutSessionStore) private var sessionStore
@@ -39,6 +53,8 @@ final class WorkoutSessionScreenModel {
     @Injected(\.workoutStore) private var workoutStore
     @ObservationIgnored
     @Injected(\.statsStore) private var statsStore
+    @ObservationIgnored
+    @Injected(\.liveWorkoutManager) private var liveWorkout
 
     init(sessionID: UUID, startedFresh: Bool) {
         self.sessionID = sessionID
@@ -50,6 +66,62 @@ final class WorkoutSessionScreenModel {
         startedAt = session.startedAt ?? .now
         exercises = session.workout.exercises
         loadPrevious()
+    }
+
+    /// Once, when the screen first shows: not in `init`, which SwiftUI
+    /// reruns whenever the parent redraws. Links the workout to the Watch
+    /// (or records it here) and starts following the stored session.
+    func didAppear() {
+        guard !hasAppeared else { return }
+        hasAppeared = true
+        followStore()
+        guard let session = sessionStore.session(id: sessionID), session.startedAt != nil, session.endedAt == nil else { return }
+        liveWorkout.begin(sessionID: sessionID, type: type)
+    }
+
+    /// Takes changes made to the stored session from elsewhere (the Watch):
+    /// sets checked there show here, and the Watch finishing or ending the
+    /// workout closes this screen.
+    private func followStore() {
+        let sessionStore = sessionStore
+        let sessionID = sessionID
+        Task { [weak self] in
+            let changes = Observations { @MainActor in sessionStore.session(id: sessionID) }
+            for await session in changes {
+                guard let self, !self.isClosing else { return }
+                self.storeChanged(session)
+            }
+        }
+    }
+
+    private func storeChanged(_ session: WorkoutSession?) {
+        guard let session, session.startedAt != nil else {
+            isClosing = true
+            endedElsewhere = .endedEarly
+            return
+        }
+        guard session.endedAt == nil else {
+            isClosing = true
+            endedElsewhere = .finished
+            return
+        }
+        guard session.workout.exercises != exercises else { return }
+        isApplyingStore = true
+        exercises = session.workout.exercises
+        isApplyingStore = false
+    }
+
+    // MARK: - Health
+
+    /// Beats per minute now, while this workout is recorded; nil without a
+    /// heart-rate sensor or permission.
+    var heartRate: Double? {
+        liveWorkout.sessionID == sessionID ? liveWorkout.heartRate : nil
+    }
+
+    /// Active kilocalories so far, while this workout is recorded.
+    var activeEnergy: Double? {
+        liveWorkout.sessionID == sessionID ? liveWorkout.activeEnergy : nil
     }
 
     /// Reads the last time each exercise was done before this session, for
@@ -161,6 +233,7 @@ final class WorkoutSessionScreenModel {
     /// Throws the session away: removed if it was started just now, back to
     /// planned — nothing logged, not started — if it was planned.
     func discard() {
+        isClosing = true
         if startedFresh {
             sessionStore.remove(id: sessionID)
             return
@@ -194,6 +267,7 @@ final class WorkoutSessionScreenModel {
     /// `updatingWorkout`, the workout itself takes this session's plan
     /// (values, not what was logged), and the days following it show it.
     func finish(updatingWorkout: Bool = false) {
+        isClosing = true
         guard var session = sessionStore.session(id: sessionID) else { return }
         session.endedAt = .now
         sessionStore.update(session)

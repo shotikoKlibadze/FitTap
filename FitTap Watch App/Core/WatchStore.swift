@@ -85,6 +85,12 @@ final class WatchStore: NSObject {
         send(WatchRemoveRequest(sessionID: workoutID), under: WatchRemoveRequest.userInfoKey)
     }
 
+    /// Shows a workout done straight away, while its recording is still
+    /// being saved and before `finish(_:)` hands it to the phone.
+    func markFinished(_ workoutID: UUID) {
+        finished.insert(workoutID)
+    }
+
     /// Records a workout done on the Watch: it shows done straight away, and
     /// the phone is handed what was logged, to save.
     func finish(_ result: WatchSessionResult) {
