@@ -47,6 +47,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Core/Logic/WeekCalendar.swift,
+				"Core/Watch/HKWorkoutZoneConfiguration+LowerBounds.swift",
 				Core/Watch/LiveWorkoutMessage.swift,
 				Core/Watch/LiveWorkoutSnapshot.swift,
 				Core/Watch/WatchExercise.swift,

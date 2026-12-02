@@ -44,8 +44,7 @@ struct WorkoutDetailsView: View {
                 }
             }
         }
-        // 8 + the scroll view's own 8 = the 16 pt gutter.
-        .contentMargins(.horizontal, 8, for: .scrollContent)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
         .contentMargins(.bottom, 32, for: .scrollContent)
         .scrollIndicators(.hidden)
         .background(FTColors.background)

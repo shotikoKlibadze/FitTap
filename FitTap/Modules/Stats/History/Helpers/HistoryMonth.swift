@@ -36,7 +36,7 @@ struct HistoryMonth: Identifiable, Hashable {
         let done = past.filter { $0.status == .done }
         workoutCount = done.count
         missedCount = past.count - done.count
-        time = Self.formatTotal(done.compactMap(Self.length(of:)).reduce(0, +))
+        time = Self.formatTotal(done.compactMap { Self.length(of: $0) }.reduce(0, +))
 
         let byWeek = Dictionary(grouping: past) { WeekCalendar.startOfWeek(containing: Self.day(of: $0)) }
         weeks = byWeek.keys.sorted(by: >).map { monday in
@@ -119,10 +119,7 @@ struct HistoryMonth: Identifiable, Hashable {
 
 #if DEBUG
 extension HistoryMonth {
-    /// This month and last month, from the sample sessions.
-    static let samples: [HistoryMonth] = [
-        HistoryMonth(month: WeekCalendar.calendar.date(byAdding: .month, value: -1, to: .now)!, sessions: WorkoutSessionData.sessions),
-        HistoryMonth(month: .now, sessions: WorkoutSessionData.sessions),
-    ]
+    /// This month, from the sample sessions.
+    static let sample = HistoryMonth(month: .now, sessions: WorkoutSessionData.sessions)
 }
 #endif

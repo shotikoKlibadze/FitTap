@@ -55,6 +55,8 @@ struct WorkoutView: View {
     /// Cardio duration / speed pill tapped for the workout exercise with this id.
     let onTapDuration: (UUID) -> Void
     let onTapSpeed: (UUID) -> Void
+    /// The ✦ button on an exercise card, with the exercise's catalog id.
+    let onTapSuggestion: (UUID) -> Void
     let onRemoveExercise: (UUID) -> Void
     let onTapSave: () -> Void
     let onTapStart: () -> Void
@@ -290,12 +292,11 @@ struct WorkoutView: View {
         } else {
             section("Exercises") {
                 VStack(spacing: 12) {
+                    // Reading, the cards take no touches but their suggestion
+                    // button (`ExerciseCard` in `.view`), so a press can't
+                    // start the reorder lift, which would start even with
+                    // reordering off.
                     exerciseList
-                        // Reading, the cards are just to look at: no taps and
-                        // no long-press lift, which would start even with
-                        // reordering off. Scrolling still works — the scroll
-                        // view owns it.
-                        .allowsHitTesting(isEditing)
                     if isEditing {
                         AddButton(title: "Add Exercise", action: onTapAddExercise)
                             .transition(.opacity)
@@ -363,7 +364,7 @@ struct WorkoutView: View {
                     onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                     onTapDuration: { onTapDuration(workoutExercise.id) },
                     onTapSpeed: { onTapSpeed(workoutExercise.id) },
-                    onTapSuggestion: {},
+                    onTapSuggestion: { onTapSuggestion(workoutExercise.exerciseID) },
                     onRemoveExercise: { onRemoveExercise(workoutExercise.id) },
                 )
                 .zIndex(1)
@@ -463,6 +464,7 @@ private struct WorkoutViewPreviewHost: View {
                 onTapWeight: { _, _ in },
                 onTapDuration: { _ in },
                 onTapSpeed: { _ in },
+                onTapSuggestion: { _ in },
                 onRemoveExercise: { id in exercises.removeAll { $0.id == id } },
                 onTapSave: { modeIndex = 0 },
                 onTapStart: {},

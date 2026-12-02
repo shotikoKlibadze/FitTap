@@ -36,6 +36,7 @@ struct WorkoutSessionScreen: View {
             onTapWeight: screenModel.didTapWeight,
             onTapDuration: screenModel.didTapDuration,
             onTapSpeed: screenModel.didTapSpeed,
+            onTapSuggestion: screenModel.didTapSuggestion,
             onRemoveExercise: screenModel.removeExercise,
             onTapAddExercise: screenModel.didTapAddExercise,
             onClose: endWorkout,

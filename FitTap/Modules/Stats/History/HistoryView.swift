@@ -1,35 +1,50 @@
 import DesignSystem
 import SwiftUI
 
-/// Workouts month by month: one page per month, oldest first, swiped
-/// sideways. Each page shows the month's totals and its weeks of workouts.
-/// The month's name is in the toolbar.
+/// One month of workouts: the totals card, then each week with its dates
+/// and count over its workouts, newest first. The month's name is in the
+/// toolbar.
 struct HistoryView: View {
-    /// Oldest first.
-    let months: [HistoryMonth]
-    /// The month on screen, by its first day.
-    @Binding var selectedMonth: Date
+    /// Nil before the first load: an empty screen.
+    let month: HistoryMonth?
     let onTapWorkout: (UUID) -> Void
 
     var body: some View {
-        TabView(selection: $selectedMonth) {
-            ForEach(months) { month in
-                HistoryMonthPage(month: month, onTapWorkout: onTapWorkout)
-                    .tag(month.id)
+        ScrollView {
+            if let month {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    HistorySummaryCard(workoutCount: month.workoutCount, time: month.time, missedCount: month.missedCount)
+                        .padding(.bottom, 8)
+                    if month.weeks.isEmpty {
+                        Text("Nothing logged this month.")
+                            .font(FTFonts.body)
+                            .foregroundStyle(FTColors.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 24)
+                    }
+                    ForEach(month.weeks) { week in
+                        HistoryWeekHeader(title: week.title, count: week.count)
+                            .padding(.top, 8)
+                        ForEach(week.workouts) { item in
+                            HistoryWorkoutRow(item: item) { onTapWorkout(item.id) }
+                        }
+                    }
+                }
             }
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .contentMargins(.bottom, 32, for: .scrollContent)
+        .scrollIndicators(.hidden)
         .background(FTColors.background)
     }
 }
 
 #if DEBUG
 private struct HistoryViewPreviewHost: View {
-    @State private var selectedMonth = HistoryMonth.samples[1].id
     @State private var lastTapped: UUID?
 
     var body: some View {
-        HistoryView(months: HistoryMonth.samples, selectedMonth: $selectedMonth) { lastTapped = $0 }
+        HistoryView(month: HistoryMonth.sample) { lastTapped = $0 }
     }
 }
 

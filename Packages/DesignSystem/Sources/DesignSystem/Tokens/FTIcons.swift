@@ -29,6 +29,8 @@ public enum FTIcons {
     public static let heart = Image(systemName: "heart.fill")
     /// Active calories, beside a kcal figure.
     public static let flame = Image(systemName: "flame.fill")
+    /// An exercise's progress — inside the suggestion button.
+    public static let chartBar = Image(systemName: "chart.bar.xaxis")
 }
 
 #if DEBUG
@@ -54,6 +56,7 @@ private let ftIconRows: [FTIconRow] = [
     FTIconRow(name: "dumbbell", image: FTIcons.dumbbell),
     FTIconRow(name: "heart", image: FTIcons.heart),
     FTIconRow(name: "flame", image: FTIcons.flame),
+    FTIconRow(name: "chartBar", image: FTIcons.chartBar),
 ]
 
 private struct FTIconsPreviewHost: View {

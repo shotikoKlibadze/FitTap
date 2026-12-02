@@ -76,7 +76,7 @@ final class WorkoutSessionScreenModel {
         hasAppeared = true
         followStore()
         guard let session = sessionStore.session(id: sessionID), session.startedAt != nil, session.endedAt == nil else { return }
-        liveWorkout.begin(sessionID: sessionID, type: type)
+        liveWorkout.begin(sessionID: sessionID)
     }
 
     /// Takes changes made to the stored session from elsewhere (the Watch):
@@ -191,6 +191,11 @@ final class WorkoutSessionScreenModel {
 
     func didTapSpeed(workoutExerciseID: UUID) {
         openCardioPicker(.speed, workoutExerciseID: workoutExerciseID)
+    }
+
+    /// The ✦ button on an exercise card opens that exercise's progress.
+    func didTapSuggestion(exerciseID: UUID) {
+        destination = .exerciseProgress(exerciseID)
     }
 
     func didTapAddExercise() {

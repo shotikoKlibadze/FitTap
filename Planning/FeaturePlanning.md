@@ -64,7 +64,7 @@ Shota's indoor run, recorded by Apple Watch in Apple's Workout app. It's the bas
   - **After:** tapping a finished workout (Home → the workout screen for a done session) shows a summary card: duration, average heart rate with peak, **active calories**, and the heart-rate curve behind a tap. Strength adds progress vs last time; cardio adds distance and pace. Effort split (Easy / Medium / Hard per exercise) is a maybe.
   - **Active calories only:** total adds resting energy, which is a formula, not a measurement (§6).
   - **No Watch or no permission:** the heart-rate and calorie rows aren't shown at all.
-  - **Heart-rate zones: undecided**, leaning no; decide once real sessions can be looked at.
+  - **Heart-rate zones: in, for cardio** (decided 2026-12-01). A cardio workout opens the run screen: a heart-rate gauge with Health's five zones, plus active calories, speed, distance and time, all from the Watch. Nothing is typed during a run, and effort comes from the zones, not from a rating. Strength sessions don't show zones. Built for the treadmill run on iPhone; a Watch screen, outdoor runs and other cardio types come later.
 - **Stats:** pace and distance over time per activity ("Cardio trends", §4). A **record day** when pace or distance beats the user's best; Apple's "Fastest 5K" is the same idea.
 - **Effort:** Apple asks 1–10; FitTap asks Easy / Medium / Hard. Map in both directions when syncing: Easy 1–4, Medium 5–6, Hard 7–10, and Hard writes 7. ⚠️ Confirm the HealthKit effort-score API before building.
 

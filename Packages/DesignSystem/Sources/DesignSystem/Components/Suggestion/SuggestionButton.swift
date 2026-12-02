@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Round magic-wand button that opens a suggestion — "time to add weight",
-/// "drop the weight, raise the reps". AI-gold wand and ring on the AI-gold
-/// surface.
+/// Round button that opens an exercise's progress and the coach's
+/// suggestion — "time to add weight", "drop the weight, raise the reps".
+/// AI-gold bar chart and ring on the AI-gold surface.
 public struct SuggestionButton: View {
     let action: () -> Void
 
@@ -14,7 +14,7 @@ public struct SuggestionButton: View {
 
     public var body: some View {
         Button(action: action) {
-            FTIcons.wandAndSparkles
+            FTIcons.chartBar
                 .font(FTFonts.footnoteSemibold)
                 .foregroundStyle(FTColors.aiGold)
                 .frame(width: Self.size, height: Self.size)

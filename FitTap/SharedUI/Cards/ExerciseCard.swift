@@ -7,7 +7,7 @@ import SwiftUI
 /// with "+ Add Set" below; the card edits the sets through its binding, and
 /// adding a set repeats the last one, so identical sets cost one tap. In
 /// `.view` the same rows read as plain text — reps on the left, weight on
-/// the right — with nothing to tap but the suggestion wand. In `.session`,
+/// the right — with nothing to tap but the suggestion button. In `.session`,
 /// while working out, the pills stay so a set's values can still be
 /// adjusted, each row ends in a check instead of a remove button, there's no
 /// "+ Add Set", and a logged set's values dim. Holding the check offers ✓ or
@@ -97,6 +97,19 @@ struct ExerciseCard: View {
             rippleOrigin = CGPoint(x: frame.midX, y: frame.midY)
             rippleCount += 1
         }
+        // Reading, the card itself takes no touches: a press on it would
+        // start a list's drag-to-reorder lift. Only the suggestion button,
+        // laid over the card, stays tappable.
+        .allowsHitTesting(mode != .view)
+        .overlayPreferenceValue(SuggestionButtonAnchorKey.self) { anchor in
+            GeometryReader { proxy in
+                if let anchor {
+                    let frame = proxy[anchor]
+                    SuggestionButton(action: onTapSuggestion)
+                        .position(x: frame.midX, y: frame.midY)
+                }
+            }
+        }
     }
 
     private var isEditing: Bool { mode == .edit }
@@ -124,7 +137,11 @@ struct ExerciseCard: View {
                 }
             }
             Spacer(minLength: 0)
-            SuggestionButton(action: onTapSuggestion)
+            // Holds the suggestion button's place; the button itself sits in
+            // the card's overlay, so it stays tappable when the card isn't.
+            Color.clear
+                .frame(width: SuggestionButton.size, height: SuggestionButton.size)
+                .anchorPreference(key: SuggestionButtonAnchorKey.self, value: .bounds) { $0 }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -353,6 +370,15 @@ struct ExerciseCard: View {
         guard status == .done, !wasDone, let frame = checkFrames[id] else { return }
         rippleOrigin = CGPoint(x: frame.midX, y: frame.midY)
         rippleCount += 1
+    }
+}
+
+/// Where the header keeps room for the suggestion button.
+private struct SuggestionButtonAnchorKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 

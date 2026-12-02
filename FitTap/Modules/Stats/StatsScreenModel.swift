@@ -91,9 +91,9 @@ final class StatsScreenModel {
     /// A suggestion card — its detail isn't built yet.
     func didTapSuggestion(id: UUID) {}
 
-    /// "See All" on History opens this month's history.
+    /// "See All" on History opens all of history — not built yet.
     func didTapCalendarSeeAll() {
-        destination = .history(currentMonthID)
+        destination = .allHistory
     }
 
     /// A month's calendar card opens that month's history.

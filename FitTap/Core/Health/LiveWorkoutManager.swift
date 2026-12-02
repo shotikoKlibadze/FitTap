@@ -10,9 +10,11 @@ import WatchConnectivity
 /// records it (heart rate, calories, the Activity rings) and mirrors its
 /// HealthKit session here; without one, this records its own session, with
 /// heart rate from AirPods Pro 3 or a chest strap if there is one. Either
-/// way it publishes the live heart rate and calories for the session
-/// screen. One instance for the app (`Container.liveWorkoutManager`),
-/// started at launch so the Watch can reach it even in the background.
+/// way it publishes the live readings for the session screens: heart rate
+/// and calories always, and on a run the distance, the speed and where the
+/// heart-rate zones begin. One instance for the app
+/// (`Container.liveWorkoutManager`), started at launch so the Watch can
+/// reach it even in the background.
 ///
 /// While mirrored, it keeps the two devices in step. It follows the
 /// session in the store and sends the Watch every change made here (a set,
@@ -29,6 +31,15 @@ final class LiveWorkoutManager: NSObject {
     private(set) var heartRate: Double?
     /// Active kilocalories so far.
     private(set) var activeEnergy: Double?
+    /// Metres covered so far. Only the Watch measures it, on a run or a
+    /// walk: a phone standing on the treadmill doesn't move.
+    private(set) var distance: Double?
+    /// Metres per second now, from the Watch on a run.
+    private(set) var speed: Double?
+    /// Where heart-rate zones 2, 3, 4… begin, in beats per minute: the
+    /// zones set in Health, as the recording device reads them. Nil until
+    /// it reports them, or when Health has none.
+    private(set) var heartRateZoneBounds: [Double]?
 
     @ObservationIgnored @Injected(\.workoutSessionStore) private var sessionStore
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
@@ -96,7 +107,7 @@ final class LiveWorkoutManager: NSObject {
     /// already recording it (started there), nothing changes. Otherwise the
     /// Watch app is launched to record it, and if it doesn't answer, this
     /// phone records it. Health permission is asked the first time.
-    func begin(sessionID: UUID, type: WorkoutType) {
+    func begin(sessionID: UUID) {
         guard self.sessionID == nil else {
             log.info("begin \(sessionID): already live for \(self.sessionID?.uuidString ?? "-")")
             return
@@ -118,7 +129,7 @@ final class LiveWorkoutManager: NSObject {
         log.info("begin \(sessionID)")
         self.sessionID = sessionID
         follow(sessionID)
-        let configuration = Self.configuration(for: type)
+        let configuration = configuration(for: current.workout)
         Task {
             await healthKit.requestAuthorization()
             guard self.sessionID == sessionID else { return }
@@ -149,14 +160,16 @@ final class LiveWorkoutManager: NSObject {
             && WCSession.default.isWatchAppInstalled
     }
 
-    /// ⚠️ Every cardio workout records as mixed cardio for now; a running
-    /// workout should record as running (FeaturePlanning §6).
-    private static func configuration(for type: WorkoutType) -> HKWorkoutConfiguration {
+    /// What Health records the workout as: strength training, or for a
+    /// cardio workout a run, a walk or mixed cardio, going by its first
+    /// exercise (`WorkoutTemplate.healthActivity(catalog:)`). The type
+    /// matters beyond the label: only a run or a walk makes the Watch
+    /// measure distance and speed. Always indoor for now, so a run is a
+    /// treadmill run and no GPS is used.
+    private func configuration(for workout: WorkoutTemplate) -> HKWorkoutConfiguration {
+        let catalog = Dictionary(exerciseStore.exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = switch type {
-        case .strength: .traditionalStrengthTraining
-        case .cardio: .mixedCardio
-        }
+        configuration.activityType = workout.healthActivity(catalog: catalog)
         configuration.locationType = .indoor
         return configuration
     }
@@ -206,6 +219,7 @@ final class LiveWorkoutManager: NSObject {
             session.startActivity(with: start)
             try await builder.beginCollection(at: start)
             log.info("recording on the phone")
+            heartRateZoneBounds = (try? await builder.zoneConfiguration(for: HKQuantityType(.heartRate)))?.lowerBounds
         } catch {
             // No HealthKit: the workout runs without recording.
             log.error("phone recording failed: \(error.localizedDescription)")
@@ -309,9 +323,12 @@ final class LiveWorkoutManager: NSObject {
                 guard let exercise = session.workout.exercises.firstIndex(where: { $0.id == exerciseID }) else { return }
                 session.workout.exercises[exercise].effort = effort.flatMap(Effort.init(rawValue:))
             }
-        case .stats(let heartRate, let activeEnergy):
+        case .stats(let heartRate, let activeEnergy, let distance, let speed, let zoneBounds):
             self.heartRate = heartRate
             self.activeEnergy = activeEnergy
+            self.distance = distance
+            self.speed = speed
+            if let zoneBounds { heartRateZoneBounds = zoneBounds }
         case .finish(let endedAt):
             guard let id = sessionID else { return }
             awaitingSave = id
@@ -425,6 +442,9 @@ final class LiveWorkoutManager: NSObject {
         lastSent = nil
         heartRate = nil
         activeEnergy = nil
+        distance = nil
+        speed = nil
+        heartRateZoneBounds = nil
         guard discardingRecording, let builder else { return }
         builder.discardWorkout()
         session?.end()

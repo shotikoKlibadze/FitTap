@@ -39,6 +39,8 @@ struct WorkoutSessionView: View {
     /// Cardio duration / speed pill tapped for the workout exercise with this id.
     let onTapDuration: (UUID) -> Void
     let onTapSpeed: (UUID) -> Void
+    /// The ✦ button on an exercise card, with the exercise's catalog id.
+    let onTapSuggestion: (UUID) -> Void
     /// An exercise swiped away (or its last set removed) while editing.
     let onRemoveExercise: (UUID) -> Void
     /// "Add Exercise" under the cards while editing.
@@ -176,6 +178,7 @@ struct WorkoutSessionView: View {
                     onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                     onTapDuration: { onTapDuration(workoutExercise.id) },
                     onTapSpeed: { onTapSpeed(workoutExercise.id) },
+                    onTapSuggestion: { onTapSuggestion(workoutExercise.exerciseID) },
                     onRated: { scrollPast(workoutExercise.id, with: scroller) },
                 )
                 .id(workoutExercise.id)
@@ -206,7 +209,7 @@ struct WorkoutSessionView: View {
                         onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                         onTapDuration: { onTapDuration(workoutExercise.id) },
                         onTapSpeed: { onTapSpeed(workoutExercise.id) },
-                        onTapSuggestion: {},
+                        onTapSuggestion: { onTapSuggestion(workoutExercise.exerciseID) },
                         onRemoveExercise: { onRemoveExercise(workoutExercise.id) },
                     )
                     .swipeActions(edge: .trailing) {
@@ -332,6 +335,7 @@ private struct WorkoutSessionViewPreviewHost: View {
             onTapWeight: { _, _ in },
             onTapDuration: { _ in },
             onTapSpeed: { _ in },
+            onTapSuggestion: { _ in },
             onRemoveExercise: { id in exercises.removeAll { $0.id == id } },
             onTapAddExercise: {},
             onClose: {},

@@ -100,7 +100,7 @@ One `Codable` enum, `LiveWorkoutMessage`, sent as JSON over the mirrored session
 ## 6. Not in this plan
 
 - Sets as `HKWorkoutActivity` intervals, per-exercise heart rate, writing effort to HealthKit, importing Apple Workout app sessions, recovery context (FeaturePlanning §6). They build on this plan's pieces later.
-- Heart-rate zones on the cards (undecided, FeaturePlanning cardio section).
+- Heart-rate zones on the finish and history cards. Live zones on the run screen were built 2026-12-01 (FeaturePlanning cardio section): the Watch sends where the zones begin with its readings, and the iPhone works out the zone.
 - Changing reps or weight on the Watch.
 
 ---
@@ -118,6 +118,7 @@ Each step works and ships on its own.
 | 4 | Mirroring: Watch-started workouts mirror to the iPhone; live messages for sets, effort, stats, finish and cancel | built 2026-11-25 |
 | 5 | Start from the iPhone: `startWatchApp`, the snapshot, the fallback to phone-only after 15 seconds | built 2026-11-25 |
 | 6 | Live Activity on the lock screen (needs a widget extension target); crash recovery on both devices | not started |
+| 7 | The run screen (`CardioWorkoutSession`): a cardio workout records as an indoor run, walk or mixed cardio by its first exercise; the Watch's `stats` message also carries distance, speed and where Health's heart-rate zones begin; the iPhone works out the zone and shows the gauge | built 2026-12-01; no run screen on the Watch yet |
 
 **How it's wired (2026-11-25):** the iPhone's session screen calls `LiveWorkoutManager.begin` when it opens, and follows the stored session, so the Watch's taps show and the Watch finishing or ending the workout closes it. `LiveWorkoutManager` follows the same stored session and sends the Watch only what changed. The Watch's session screen reads `WatchWorkoutManager.workout`; Home shows it whenever one is running, whichever device started it. A workout started on the Watch doesn't open the iPhone's session screen by itself; opening it from Home shows the live state.
 

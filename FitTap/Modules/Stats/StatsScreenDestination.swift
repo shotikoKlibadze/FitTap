@@ -6,20 +6,23 @@ enum StatsScreenDestination: NavigationDestination {
     case exerciseProgress(UUID)
     /// Every logged exercise — the Progression section's "See All".
     case progression
-    /// Workouts month by month, opened on the month containing this date.
+    /// One month's workouts: the month containing this date.
     case history(Date)
+    /// Every workout ever done — the History section's "See All".
+    case allHistory
 
     var body: some View {
         switch self {
         case .exerciseProgress(let id): ExerciseProgressScreen(exerciseID: id)
         case .progression: ProgressionScreen()
         case .history(let month): HistoryScreen(month: month)
+        case .allHistory: AllHistoryScreen()
         }
     }
 
     var method: NavigationMethod {
         switch self {
-        case .exerciseProgress, .progression, .history: .push
+        case .exerciseProgress, .progression, .history, .allHistory: .push
         }
     }
 }

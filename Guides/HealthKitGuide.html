@@ -161,9 +161,10 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
   </div>
   <div class="eyebrow">FitTap · plain-English guide</div>
   <h1>HealthKit Guide</h1>
-  <p class="lead">How a workout gets its heart rate and calories, how you can start it on either the iPhone or the Watch, and how a set checked on one device shows up on the other while you train.</p>
+  <p class="lead">How a workout gets its heart rate and calories, how you can start it on either the iPhone or the Watch, and how a set checked on one device shows up on the other while you train. Also: the run screen, where the Watch's heart rate, zones, distance and speed show live on the iPhone.</p>
   <div class="status">
     <span class="pill open">Built 2026-11-25</span>
+    <span class="pill open">Run screen built 2026-12-01</span>
     <span class="pill">Summary card waits on design</span>
     <span class="pill later">Not yet tested on devices</span>
   </div>
@@ -300,6 +301,24 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
 </section>
 
 <section>
+  <div class="eyebrow">Cardio</div>
+  <h2>The run screen</h2>
+  <p>A workout marked <b>Cardio</b> doesn't open the exercise cards. It opens the run screen: a heart-rate gauge with five zones, and four tiles for active calories, speed, distance and time. You watch it from the treadmill and tap nothing until Finish Run.</p>
+  <div class="rule-box">
+    <ul>
+      <li><b>The Watch measures, the iPhone shows.</b> Every few seconds the Watch sends one <b>stats</b> message: heart rate now, active calories so far, metres covered, metres per second, and where the heart-rate zones begin. The iPhone has no sensor of its own to add.</li>
+      <li><b>Health decides what kind of workout it is.</b> A cardio workout whose first exercise has "run", "jog" or "sprint" in its name is recorded as an indoor run; "walk" is a walk; anything else is mixed cardio. Only a run or a walk makes the Watch measure distance, and only a run gives speed. The other tiles show "—".</li>
+      <li><b>The zones are Health's own.</b> The Watch reads the zones set in Health (the same ones Apple's Workout app uses) and sends where zones 2, 3, 4 and 5 begin: four numbers, such as 120, 137, 152, 168. Until they arrive, the iPhone estimates them from age.</li>
+      <li><b>The iPhone works out the zone itself.</b> With a heart rate of 146 and those four numbers, it's zone 3, a little past its middle; that is also where the gauge's knob sits. Health only announces a zone when it changes, which is too coarse for a knob that should glide.</li>
+      <li><b>One colour says how hard it is.</b> The lit gauge segment, the heart-rate number, the zone pill and the speed all take the zone's colour: blue, teal, yellow, orange, red.</li>
+      <li><b>Finish Run writes what happened.</b> The session's first cardio exercise gets the real duration and, when the Watch measured it, the distance and the average speed. Then the workout is saved to Health as before.</li>
+      <li><b>The screen stays awake</b> while the run is on, so the phone doesn't lock on the treadmill.</li>
+    </ul>
+  </div>
+  <p class="muted">No Watch: with AirPods Pro 3 or a strap the heart rate and zone still show; distance and speed stay "—". With nothing, only the time runs.</p>
+</section>
+
+<section>
   <div class="eyebrow">Finishing</div>
   <h2>How the summary gets its numbers</h2>
   <div class="rule-box">
@@ -320,6 +339,7 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
     <div class="fact"><h3>Sets by id, not by position</h3><p class="why">Today the Watch reports "exercise 2, set 1". That breaks the moment you reorder exercises on the phone mid-workout. Sharing real ids keeps both sides pointing at the same set.</p></div>
     <div class="fact"><h3>Live link, not WatchConnectivity</h3><p class="why">The workout's own link is fast, exists exactly while you train, and keeps messages in order while an app sleeps.</p></div>
     <div class="fact"><h3>Last tap wins</h3><p class="why">One person, two devices. Tapping the same set on both within a second is rare, and the last tap is what you meant. Anything cleverer isn't worth it.</p></div>
+    <div class="fact"><h3>Zones travel as four numbers</h3><p class="why">The iPhone can't ask Health for the zones without recording a workout itself. The Watch is recording one, so it reads them and sends them along with the other readings.</p></div>
     <div class="fact"><h3>The old route stays as a backup</h3><p class="why">Leave the phone in the locker and the link drops. The Watch keeps going and sends the whole result at the end, as it does today.</p></div>
   </div>
 </section>
@@ -330,8 +350,15 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
 <pre class="tree">FitTap/Core/Health/              <span class="c">iPhone</span>
   HealthKitManager.swift         <span class="c">reads finished workouts</span>
   LiveWorkoutManager.swift       <span class="c">the workout happening now</span>
+FitTap/Core/Models/
+  HeartRateZones.swift           <span class="c">which zone a heart rate is in</span>
+FitTap/Core/Logic/
+  WorkoutTemplate+HealthActivity.swift  <span class="c">run, walk or mixed cardio</span>
 FitTap/Core/Watch/               <span class="c">shared with the Watch</span>
   LiveWorkoutMessage.swift       <span class="c">what travels over the live link</span>
+  HKWorkoutZoneConfiguration+LowerBounds.swift  <span class="c">Health's zones as four numbers</span>
+FitTap/Modules/Workouts/Workout/CardioSession/  <span class="c">the run screen</span>
+Packages/DesignSystem/…/Components/Cardio/      <span class="c">the gauge and the tiles</span>
 FitTap Watch App/Core/
   WatchWorkoutManager.swift      <span class="c">records on the Watch</span>
 Planning/HealthKitPlanning.md    <span class="c">the detailed plan</span></pre>
@@ -349,6 +376,8 @@ Planning/HealthKitPlanning.md    <span class="c">the detailed plan</span></pre>
     <li><span class="n">4</span><span>Mirroring: Watch workouts show live on the iPhone, taps go both ways</span><span class="tag">built</span></li>
     <li><span class="n">5</span><span>Start from the iPhone opens the Watch; after 15 seconds without an answer, the iPhone records</span><span class="tag">built</span></li>
     <li><span class="n">6</span><span>Lock screen Live Activity; recovering after a crash</span><span class="tag">not started</span></li>
+    <li><span class="n">7</span><span>The run screen: zones, distance and speed from the Watch, live on the iPhone</span><span class="tag">built</span></li>
+    <li><span class="n">8</span><span>A run screen on the Watch itself; outdoor runs; pace and time in each zone on the finish card</span><span class="tag">not started</span></li>
   </ul>
 
   <h3>To find out on real devices</h3>
@@ -357,11 +386,13 @@ Planning/HealthKitPlanning.md    <span class="c">the detailed plan</span></pre>
     <li>Whether the live link comes back by itself when the phone is back in range.</li>
     <li>Whether AirPods Pro 3 heart rate reaches FitTap, not just Apple's Fitness app.</li>
     <li>How quickly a workout saved on the Watch appears on the iPhone.</li>
+    <li>Whether the Watch reports speed on a treadmill, and how close its distance is to the treadmill's own.</li>
+    <li>Whether the Watch asks again for Health permission the first time a run starts (it now also reads distance and speed).</li>
   </ul>
 </section>
 
 <footer>
-  Last updated 2026-11-25. Source of truth: <code>Planning/HealthKitPlanning.md</code>. Apple facts: <code>Knowledge/iOSHealthKit/</code> and <code>Knowledge/watchOS/</code> §3. Related: Watch Guide.
+  Last updated 2026-12-01. Source of truth: <code>Planning/HealthKitPlanning.md</code>. Apple facts: <code>Knowledge/iOSHealthKit/</code> and <code>Knowledge/watchOS/</code> §3. Related: Watch Guide.
 </footer>
 
 </div>

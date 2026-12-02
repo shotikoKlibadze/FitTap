@@ -25,6 +25,13 @@ final class WatchWorkoutManager: NSObject {
     private(set) var heartRate: Double?
     /// Active kilocalories so far.
     private(set) var activeEnergy: Double?
+    /// Metres covered so far; only a run or a walk measures it.
+    private(set) var distance: Double?
+    /// Metres per second now; only a run measures it.
+    private(set) var speed: Double?
+    /// Where heart-rate zones 2, 3, 4… begin, in beats per minute: the
+    /// zones set in Health, read once recording begins.
+    private(set) var zoneBounds: [Double]?
 
     @ObservationIgnored private let store: WatchStore
     @ObservationIgnored private let healthStore = HKHealthStore()
@@ -51,7 +58,15 @@ final class WatchWorkoutManager: NSObject {
     private let log = Logger(subsystem: "FitTap", category: "LiveWorkout")
 
     private let shareTypes: Set<HKSampleType> = [.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
-    private let readTypes: Set<HKObjectType> = [.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+    /// Distance and speed are only read: the Watch measures them itself
+    /// during a run, and they are saved as part of the workout.
+    private let readTypes: Set<HKObjectType> = [
+        .workoutType(),
+        HKQuantityType(.heartRate),
+        HKQuantityType(.activeEnergyBurned),
+        HKQuantityType(.distanceWalkingRunning),
+        HKQuantityType(.runningSpeed),
+    ]
 
     init(store: WatchStore) {
         self.store = store
@@ -166,6 +181,7 @@ final class WatchWorkoutManager: NSObject {
             let start = Date.now
             session.startActivity(with: start)
             try await builder.beginCollection(at: start)
+            zoneBounds = (try? await builder.zoneConfiguration(for: HKQuantityType(.heartRate)))?.lowerBounds
             guard let sessionID else { return }
             // Cancelled while recording was starting.
             guard workout?.sessionID == sessionID else { return discard() }
@@ -279,6 +295,9 @@ final class WatchWorkoutManager: NSObject {
         pendingSave = nil
         heartRate = nil
         activeEnergy = nil
+        distance = nil
+        speed = nil
+        zoneBounds = nil
         awaitsPhoneIDs = false
     }
 
@@ -361,11 +380,19 @@ final class WatchWorkoutManager: NSObject {
 
     /// Readings go to the phone only once the workout is linked: before the
     /// phone's snapshot, it isn't listening for them yet.
-    private func update(heartRate: Double?, activeEnergy: Double?) {
+    private func update(heartRate: Double?, activeEnergy: Double?, distance: Double?, speed: Double?) {
         if let heartRate { self.heartRate = heartRate }
         if let activeEnergy { self.activeEnergy = activeEnergy }
+        if let distance { self.distance = distance }
+        if let speed { self.speed = speed }
         guard workout != nil, !awaitsPhoneIDs else { return }
-        send(.stats(heartRate: self.heartRate, activeEnergy: self.activeEnergy))
+        send(.stats(
+            heartRate: self.heartRate,
+            activeEnergy: self.activeEnergy,
+            distance: self.distance,
+            speed: self.speed,
+            zoneBounds: zoneBounds,
+        ))
     }
 }
 
@@ -396,9 +423,15 @@ extension WatchWorkoutManager: HKLiveWorkoutBuilderDelegate {
         let activeEnergy = collectedTypes.contains(HKQuantityType(.activeEnergyBurned))
             ? workoutBuilder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
             : nil
-        guard heartRate != nil || activeEnergy != nil else { return }
+        let distance = collectedTypes.contains(HKQuantityType(.distanceWalkingRunning))
+            ? workoutBuilder.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()?.doubleValue(for: .meter())
+            : nil
+        let speed = collectedTypes.contains(HKQuantityType(.runningSpeed))
+            ? workoutBuilder.statistics(for: HKQuantityType(.runningSpeed))?.mostRecentQuantity()?.doubleValue(for: .meter().unitDivided(by: .second()))
+            : nil
+        guard heartRate != nil || activeEnergy != nil || distance != nil || speed != nil else { return }
         Task { @MainActor in
-            self.update(heartRate: heartRate, activeEnergy: activeEnergy)
+            self.update(heartRate: heartRate, activeEnergy: activeEnergy, distance: distance, speed: speed)
         }
     }
 

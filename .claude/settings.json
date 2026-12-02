@@ -32,6 +32,12 @@
           },
           {
             "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-screen-gutter.sh",
+            "timeout": 10,
+            "statusMessage": "Checking the 16 pt screen gutter"
+          },
+          {
+            "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-edited-file.sh",
             "timeout": 5
           }

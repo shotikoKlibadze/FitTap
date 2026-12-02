@@ -25,9 +25,12 @@ nonisolated enum LiveWorkoutMessage: Codable, Sendable {
     case setChanged(setID: UUID, state: WatchSessionResult.SetState)
     /// Both ways: an exercise was rated, or its rating cleared.
     case effort(exerciseID: UUID, effort: String?)
-    /// Watch → iPhone, every few seconds: beats per minute now and active
-    /// kilocalories so far.
-    case stats(heartRate: Double?, activeEnergy: Double?)
+    /// Watch → iPhone, every few seconds: the latest of everything the
+    /// Watch measures. Beats per minute now, active kilocalories so far,
+    /// metres covered so far and metres per second now (the last two only
+    /// on a run or a walk), and where heart-rate zones 2, 3, 4… begin, in
+    /// beats per minute. A reading the Watch doesn't have is nil.
+    case stats(heartRate: Double?, activeEnergy: Double?, distance: Double?, speed: Double?, zoneBounds: [Double]?)
     /// Both ways: the workout is done.
     case finish(endedAt: Date)
     /// Watch → iPhone: the workout was saved to Health under this id.

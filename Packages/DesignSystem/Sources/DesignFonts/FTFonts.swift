@@ -46,4 +46,9 @@ public enum FTFonts {
     public static let caption2 = Font.caption2
     public static let caption2Semibold = Font.caption2.weight(.semibold)
     public static let caption2Bold = Font.caption2.weight(.bold)
+
+    /// One number that owns the screen, read at arm's length: the live
+    /// heart rate on the cardio session. A fixed 84 pt, bold; it doesn't
+    /// follow the text-size setting, because it already fills its gauge.
+    public static let heroNumber = Font.system(size: 84, weight: .bold)
 }

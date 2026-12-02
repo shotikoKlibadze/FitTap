@@ -451,6 +451,7 @@ final class WorkoutScreenModel {
     /// Opens the workout as a session. Opened from a planned session, that one
     /// starts; otherwise today's unfinished session of this workout carries on,
     /// or a new one begins. Starting freezes the session's copy of the workout.
+    /// A cardio workout opens the run screen, a strength one the exercise cards.
     func didTapStartWorkout() {
         guard let storedWorkout else { return }
         let day = plannedDate ?? today
@@ -460,11 +461,18 @@ final class WorkoutScreenModel {
         }
         if let session = existing {
             sessionStore.start(id: session.id)
-            destination = .session(session.id, startedFresh: false)
+            destination = sessionDestination(session.id, type: storedWorkout.type, startedFresh: false)
         } else {
             let session = WorkoutSession(workout: storedWorkout, scheduledFor: .now, startedAt: .now)
             sessionStore.add(session)
-            destination = .session(session.id, startedFresh: true)
+            destination = sessionDestination(session.id, type: storedWorkout.type, startedFresh: true)
+        }
+    }
+
+    private func sessionDestination(_ id: UUID, type: WorkoutType, startedFresh: Bool) -> WorkoutScreenDestination {
+        switch type {
+        case .strength: .session(id, startedFresh: startedFresh)
+        case .cardio: .cardioSession(id, startedFresh: startedFresh)
         }
     }
 
@@ -531,6 +539,11 @@ final class WorkoutScreenModel {
 
     func didTapSpeed(workoutExerciseID: UUID) {
         openCardioPicker(.speed, workoutExerciseID: workoutExerciseID)
+    }
+
+    /// The ✦ button on an exercise card opens that exercise's progress.
+    func didTapSuggestion(exerciseID: UUID) {
+        destination = .exerciseProgress(exerciseID)
     }
 
     /// Writes a value picked in the set value picker into its set and

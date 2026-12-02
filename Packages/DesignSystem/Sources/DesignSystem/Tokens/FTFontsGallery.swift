@@ -30,6 +30,8 @@ private struct FTFontsPreviewHost: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                Text("128").font(FTFonts.heroNumber)
+                Text("heroNumber").font(FTFonts.caption)
                 ForEach(ftFontRows) { row in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.name).font(row.regular)

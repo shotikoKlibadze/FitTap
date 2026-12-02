@@ -40,6 +40,11 @@ private struct InteractivePopEnabler: UIViewRepresentable {
         /// UIKit's own delegate, restored when this screen leaves. Inherited
         /// from the screen below when it already holds the recognizer.
         private(set) weak var systemDelegate: UIGestureRecognizerDelegate?
+        /// The screen that held the recognizer before this one took it. A
+        /// swipe back shows the screen below for a moment: it takes the
+        /// recognizer, and if the swipe is cancelled it must hand it back to
+        /// the screen still on top, not to UIKit, or the swipe stays off.
+        private weak var previousHolder: Coordinator?
         /// From pop begin until the pop *transition* finishes — after lift,
         /// `transitionCoordinator` is often nil while the animation still runs.
         private var isPopInFlight = false
@@ -49,9 +54,13 @@ private struct InteractivePopEnabler: UIViewRepresentable {
             guard let gesture = navigationController.interactivePopGestureRecognizer else { return }
             self.navigationController = navigationController
             if let holder = gesture.delegate as? Coordinator {
-                if holder !== self { systemDelegate = holder.systemDelegate }
+                if holder !== self {
+                    systemDelegate = holder.systemDelegate
+                    previousHolder = holder
+                }
             } else {
                 systemDelegate = gesture.delegate
+                previousHolder = nil
             }
             gesture.delegate = self
             if self.gesture !== gesture {
@@ -64,7 +73,16 @@ private struct InteractivePopEnabler: UIViewRepresentable {
         func detach() {
             guard let gesture else { return }
             gesture.removeTarget(self, action: #selector(handlePop(_:)))
-            if gesture.delegate === self { gesture.delegate = systemDelegate }
+            if gesture.delegate === self {
+                // Back to the screen that held it before, when that screen
+                // still does (a cancelled swipe back); UIKit's own otherwise.
+                if let previousHolder, previousHolder.gesture === gesture {
+                    gesture.delegate = previousHolder
+                } else {
+                    gesture.delegate = systemDelegate
+                }
+            }
+            previousHolder = nil
             self.gesture = nil
         }
 

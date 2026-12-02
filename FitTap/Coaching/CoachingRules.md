@@ -2,13 +2,13 @@
 
 What the coach suggests on an exercise's progress screen, why, and how sure we are. This file is the written source for the rules in `Rules/`: when a rule changes, both change together. It is also the knowledge the deeper analysis screen will hand to the larger model.
 
-Last updated: 2026-11-13.
+Last updated: 2026-11-29.
 
 ## How it works
 
 - Swift rules read an exercise's logged sessions and pick one `Suggestion`. The same history always gives the same suggestion; no model takes part in the decision.
 - `SuggestionWording` turns the suggestion into the title and sentence on the card. This is the step a language model takes over later.
-- Tapping the card opens the Analysis screen, which will explain more than the card can.
+- Tapping the card opens the coach's brief (the Analysis screen). When the suggestion moves forward, it offers three ways to do it; see "The options on the coach's brief" below.
 
 ## Words used below
 
@@ -97,6 +97,21 @@ The first rule that fits wins.
 - **Lighter and clean:** after going down a step, something like "one more session here, then go back up".
 - **After a break:** start lighter than last time.
 - **Jump size:** nothing checks whether the next step is too big (see the 2–10% finding below).
+
+## The options on the coach's brief
+
+Only "add weight", "try heavier" and "add reps" get options; the others don't change the plan. Built by `ProgressionOptions` from the latest session's straight weight and reps, with one step of 2.5 kg (as entered: per side, per hand…).
+
+| Option | Weight | Reps | Recommended for |
+|---|---|---|---|
+| **A · Load jump** | one step up | 2 fewer | "add weight", "try heavier" |
+| **B · Hold reps** | one step up | same | never; tagged "aggressive" |
+| **C · Rep climb** | same | one more | "add reps" |
+
+- **Adopt** plans every set of the exercise at the option's weight and reps, in every workout that has it and on every planned day that keeps its own copy (`WorkoutStore.plan(exercise:weight:reps:)`). Days following a workout pick it up from the workout. Logged, started and missed sessions don't change.
+- **Already planned:** when a workout already plans the exercise past the latest session (heavier, or as heavy for more reps), the card says "Next step planned" and the brief says so too, marking the matching option as planned instead of offering it again (`ProgressionOptions.plannedAhead`). Only plans where every set is the same count.
+- **The step is fixed at 2.5 kg** for now: the same step as the weight picker. Not yet sized to the equipment or to the 2–10% finding below.
+- **Swift writes every word** on the brief for now. The cloud model's story of the exercise comes later, above the options.
 
 ## What the research says
 

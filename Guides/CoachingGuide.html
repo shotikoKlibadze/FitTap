@@ -146,7 +146,8 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
     <span class="pill built">Built: 7 rules</span>
     <span class="pill built">Built: card written live by the on-device model</span>
     <span class="pill built">Built: new-best notes on a finished workout</span>
-    <span class="pill later">Later: Analysis screen on the cloud model</span>
+    <span class="pill built">Built: coach's brief with three options and Adopt</span>
+    <span class="pill later">Later: the brief's story on the cloud model</span>
   </div>
 </header>
 
@@ -163,7 +164,7 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
     <div class="arrow"><b>↓</b> streamed to</div>
     <div class="layer card"><div class="name">Card</div><div class="what">The gold card at the top of the progress screen. Its text appears a few words at a time while the model writes.</div></div>
     <div class="arrow"><b>↓</b> a tap opens</div>
-    <div class="layer cloud"><div class="name">Analysis</div><div class="what">A deeper look at the exercise, written by Apple's larger cloud model. Today the screen says "Coming soon".</div></div>
+    <div class="layer cloud"><div class="name">Coach's brief</div><div class="what">When it's time to move forward: three ways to do it, and an Adopt button that changes the exercise in every workout. Swift writes it today; the cloud model will add the story later.</div></div>
   </div>
 </section>
 
@@ -291,6 +292,23 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
 </section>
 
 <section>
+  <p class="eyebrow">A third job</p>
+  <h2>The coach's brief: three ways forward</h2>
+  <p>Tap the suggestion card and the brief opens. When the suggestion is "add weight", "try heavier" or "add reps", it offers three options worked out from your last session, with the coach's pick already selected. One more tap on Adopt and it's in your plan.</p>
+  <div class="rule-box">
+    <ul>
+      <li><b>A · Load jump:</b> one step heavier, 2 fewer reps. Recommended for "add weight" and "try heavier".</li>
+      <li><b>B · Hold reps:</b> one step heavier, same reps. Tagged "aggressive", never recommended.</li>
+      <li><b>C · Rep climb:</b> same weight, one more rep. Recommended for "add reps".</li>
+      <li><b>Already planned?</b> If a workout already has the exercise heavier than last time (or as heavy for more reps), the card says "Next step planned" and the brief marks that option as planned instead of offering it again. Worked out by <code>ProgressionOptions.plannedAhead</code>.</li>
+      <li><b>One step is 2.5 kg</b> as you enter it (per side, per hand). Worked out by <code>ProgressionOptions</code>.</li>
+      <li><b>Adopt</b> sets every set of that exercise to the new weight and reps in every workout that has it, and on planned days that keep their own copy. Logged workouts never change. Done by <code>WorkoutStore.plan(exercise:weight:reps:)</code>.</li>
+    </ul>
+  </div>
+  <p class="muted">Every word on the brief is Swift's for now. The cloud model will later write the story above the options; the numbers stay Swift's.</p>
+</section>
+
+<section>
   <p class="eyebrow">Where things live</p>
   <h2>Folder map</h2>
   <div class="table">
@@ -309,7 +327,8 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
       <tr><td><span class="dot" style="background:var(--card)"></span><code>DesignSystem … SuggestionCard</code></td><td>The gold card itself, with its text animation.</td></tr>
       <tr><td><span class="dot" style="background:var(--card)"></span><code>ExerciseProgress/Helpers/ModelHintItem</code></td><td>The words of the small note and its alert, one set per reason the model is missing.</td></tr>
       <tr><td><span class="dot" style="background:var(--card)"></span><code>DesignSystem … InfoNote</code></td><td>The small gray line with an underlined link.</td></tr>
-      <tr><td><span class="dot" style="background:var(--cloud)"></span><code>Modules/Stats/CoachAnalysis/</code></td><td>The "Coming soon" screen the card opens.</td></tr>
+      <tr><td><span class="dot" style="background:var(--rules)"></span><code>Coaching/ProgressionOptions</code>, <code>ProgressionOption</code>, <code>ProgressionOptionKind</code></td><td>The three ways forward and which one is recommended.</td></tr>
+      <tr><td><span class="dot" style="background:var(--cloud)"></span><code>Modules/Stats/CoachAnalysis/</code></td><td>The coach's brief the card opens: the option cards and Adopt.</td></tr>
       <tr><td><span class="dot" style="background:var(--words)"></span><code>Scripts/suggestion-wording/</code></td><td>The script that writes all eight cards from the terminal.</td></tr>
     </table>
   </div>
@@ -333,15 +352,15 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
   <p class="eyebrow">What's left</p>
   <h2>Not built yet</h2>
   <ul class="todo">
-    <li class="next"><span>Analysis screen: the cloud model explains the exercise in depth, including what adding reps or weight does for growth and strength</span><span class="tag">Next big piece</span></li>
+    <li class="next"><span>The brief's story: the cloud model explains the exercise in depth above the options, including what adding reps or weight does for growth and strength</span><span class="tag">Next big piece</span></li>
     <li><span>"Try heavier" and "Add weight" both get the title "Go up one step"</span><span class="tag">Open question</span></li>
     <li><span>Rules with no card yet: stalled at a weight, lighter and clean, back after a break, sessions with mixed weights</span><span class="tag">Parked</span></li>
-    <li><span>A check on how big a weight jump is</span><span class="tag">Parked</span></li>
+    <li><span>A weight step sized to the equipment (it is 2.5 kg everywhere today)</span><span class="tag">Parked</span></li>
     <li><span>More than one tone of voice</span><span class="tag">Parked</span></li>
     <li><span>A saved set of test cases that scores the wording automatically</span><span class="tag">Parked</span></li>
   </ul>
 </section>
 
-<footer>Last updated 2026-11-26. Summarises the code in <code>FitTap/Coaching/</code> and the rules in <code>CoachingRules.md</code>; when they disagree, the code and that file win.</footer>
+<footer>Last updated 2026-11-29. Summarises the code in <code>FitTap/Coaching/</code> and the rules in <code>CoachingRules.md</code>; when they disagree, the code and that file win.</footer>
 
 </div>

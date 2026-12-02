@@ -2,21 +2,20 @@ import DesignSystem
 import NavigatorUI
 import SwiftUI
 
-/// History: the workouts of one month at a time, swiped sideways between
-/// months, opened from the History card on Stats.
+/// History: the workouts of one month, opened from that month's card on
+/// Stats.
 struct HistoryScreen: View {
     @State private var screenModel: HistoryScreenModel
     @Environment(\.navigator) private var navigator
 
-    /// - Parameter month: Any day in the month to open on.
+    /// - Parameter month: Any day in the month to show.
     init(month: Date) {
         _screenModel = State(initialValue: HistoryScreenModel(month: month))
     }
 
     var body: some View {
         HistoryView(
-            months: screenModel.months,
-            selectedMonth: $screenModel.selectedMonth,
+            month: screenModel.month,
             onTapWorkout: { screenModel.didTapWorkout(id: $0) },
         )
         .navigate(to: $screenModel.destination)

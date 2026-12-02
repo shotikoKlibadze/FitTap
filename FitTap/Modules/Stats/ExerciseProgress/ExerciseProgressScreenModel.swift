@@ -31,6 +31,7 @@ final class ExerciseProgressScreenModel {
     @ObservationIgnored @Injected(\.statsStore) private var statsStore
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
     @ObservationIgnored @Injected(\.coachAI) private var coachAI
+    @ObservationIgnored @Injected(\.workoutStore) private var workoutStore
 
     init(exerciseID: UUID) {
         self.exerciseID = exerciseID
@@ -40,8 +41,9 @@ final class ExerciseProgressScreenModel {
         exercise?.name ?? "Exercise"
     }
 
-    /// Changes whenever a session is saved; the screen reloads on it.
-    var dataRevision: Int { statsStore.revision }
+    /// Changes whenever a session is saved or a workout's plan changes
+    /// (an option adopted on the coach's brief); the screen reloads on it.
+    var dataRevision: [Int] { [statsStore.revision, workoutStore.revision] }
 
     private var exercise: Exercise? {
         exerciseStore.exercise(id: exerciseID)
@@ -70,6 +72,18 @@ final class ExerciseProgressScreenModel {
             isWritingSuggestion = false
             return
         }
+        // The next step may already be in the plan: say that, in fixed
+        // words, instead of suggesting it again.
+        if let planned = ProgressionOptions.plannedAhead(
+            of: logs,
+            suggestion: decided,
+            plans: workoutStore.plans(ofExercise: exerciseID),
+        ) {
+            suggestion = plannedText(planned)
+            modelHint = nil
+            isWritingSuggestion = false
+            return
+        }
         modelHint = coachAI.unavailableReason.map(ModelHintItem.init)
         // Only wait on screen when the model will really write: the fixed
         // text is there at once and needs no loading state.
@@ -90,6 +104,18 @@ final class ExerciseProgressScreenModel {
     }
 
     // MARK: - Mapping
+
+    /// "Next step planned: Back Squat is planned at 27.5 kg /side × 6 in
+    /// Leg Day."
+    private func plannedText(_ plan: ExercisePlan) -> SuggestionText {
+        let load = exercise?.kind == .bodyweight
+            ? LoadDisplayFormatter.bodyweightDisplayString(added: plan.weight, unit: .kg)
+            : LoadDisplayFormatter.displayString(for: plan.weight, loadMode: exercise?.loadMode ?? .total, unit: .kg)
+        return SuggestionText(
+            title: "Next step planned",
+            message: "\(title) is planned at \(load) × \(plan.reps) in \(plan.workoutName). Go get it.",
+        )
+    }
 
     /// Turns the newest sessions into chart bars, oldest first.
     ///

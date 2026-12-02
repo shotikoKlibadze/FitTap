@@ -123,6 +123,58 @@ public enum FTColors {
             : UIColor(red: 52 / 255, green: 108 / 255, blue: 186 / 255, alpha: 1)
     })
 
+    // MARK: - Heart-rate zones
+
+    /// Zone 1, the easiest: a cool blue. The five zone colours run cool to
+    /// hot, as in Apple's Workout app, so a glance says how hard it is.
+    /// Used for: the cardio session's gauge, heart-rate number, zone pill
+    /// and speed while the heart rate is in zone 1.
+    /// rgb(122, 162, 214) dark / rgb(58, 110, 178) light.
+    public static let heartZone1 = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 122 / 255, green: 162 / 255, blue: 214 / 255, alpha: 1)
+            : UIColor(red: 58 / 255, green: 110 / 255, blue: 178 / 255, alpha: 1)
+    })
+    /// Zone 2: teal. rgb(94, 190, 166) dark / rgb(30, 134, 112) light.
+    public static let heartZone2 = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 94 / 255, green: 190 / 255, blue: 166 / 255, alpha: 1)
+            : UIColor(red: 30 / 255, green: 134 / 255, blue: 112 / 255, alpha: 1)
+    })
+    /// Zone 3: yellow. rgb(206, 198, 108) dark / rgb(140, 128, 24) light.
+    public static let heartZone3 = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 206 / 255, green: 198 / 255, blue: 108 / 255, alpha: 1)
+            : UIColor(red: 140 / 255, green: 128 / 255, blue: 24 / 255, alpha: 1)
+    })
+    /// Zone 4: orange. rgb(232, 154, 108) dark / rgb(196, 104, 44) light.
+    public static let heartZone4 = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 232 / 255, green: 154 / 255, blue: 108 / 255, alpha: 1)
+            : UIColor(red: 196 / 255, green: 104 / 255, blue: 44 / 255, alpha: 1)
+    })
+    /// Zone 5, all out: red. rgb(229, 88, 96) dark / rgb(200, 52, 62) light.
+    public static let heartZone5 = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 229 / 255, green: 88 / 255, blue: 96 / 255, alpha: 1)
+            : UIColor(red: 200 / 255, green: 52 / 255, blue: 62 / 255, alpha: 1)
+    })
+
+    /// The zone colours in order, zone 1 first.
+    public static let heartZones = [heartZone1, heartZone2, heartZone3, heartZone4, heartZone5]
+
+    /// The colour of a heart-rate zone, counted from 1. A number outside
+    /// 1…5 gets the nearest end, so a sixth zone still reads as "hottest".
+    public static func heartZone(_ zone: Int) -> Color {
+        heartZones[min(max(zone, 1), heartZones.count) - 1]
+    }
+
+    /// A zone's colour turned down: the gauge segments of the zones the
+    /// heart rate isn't in, still tinted so the scale reads cool to hot.
+    public static func heartZoneTrack(_ zone: Int) -> Color {
+        heartZone(zone).opacity(0.22)
+    }
+
     /// Yellow that works as a fill. In light mode `yellow` is a text colour
     /// and turns orange when filled; this is a cleaner gold.
     /// Used for: the Medium option on the "How did it feel?" strip.
@@ -318,6 +370,12 @@ private let ftColorSwatches: [FTColorSwatch] = [
     FTColorSwatch(name: "textOnAccent", color: FTColors.textOnAccent),
     FTColorSwatch(name: "redAccentSurface", color: FTColors.redAccentSurface),
     FTColorSwatch(name: "blue", color: FTColors.blue),
+    FTColorSwatch(name: "heartZone1", color: FTColors.heartZone1),
+    FTColorSwatch(name: "heartZone2", color: FTColors.heartZone2),
+    FTColorSwatch(name: "heartZone3", color: FTColors.heartZone3),
+    FTColorSwatch(name: "heartZone4", color: FTColors.heartZone4),
+    FTColorSwatch(name: "heartZone5", color: FTColors.heartZone5),
+    FTColorSwatch(name: "heartZoneTrack(3)", color: FTColors.heartZoneTrack(3)),
     FTColorSwatch(name: "yellow", color: FTColors.yellow),
     FTColorSwatch(name: "yellowSurface", color: FTColors.yellowSurface),
     FTColorSwatch(name: "aiGold", color: FTColors.aiGold),

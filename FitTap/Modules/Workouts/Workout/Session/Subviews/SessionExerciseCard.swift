@@ -15,6 +15,8 @@ struct SessionExerciseCard: View {
     let onTapWeight: (UUID) -> Void
     let onTapDuration: () -> Void
     let onTapSpeed: () -> Void
+    /// The ✦ button: opens the exercise's progress.
+    let onTapSuggestion: () -> Void
     /// A rating was picked — the owner moves on to the next exercise.
     let onRated: () -> Void
 
@@ -29,7 +31,7 @@ struct SessionExerciseCard: View {
                 onTapWeight: onTapWeight,
                 onTapDuration: onTapDuration,
                 onTapSpeed: onTapSpeed,
-                onTapSuggestion: {},
+                onTapSuggestion: onTapSuggestion,
                 onRemoveExercise: {},
             )
             .zIndex(1)
@@ -71,6 +73,7 @@ private struct SessionExerciseCardPreviewHost: View {
             onTapWeight: { _ in },
             onTapDuration: {},
             onTapSpeed: {},
+            onTapSuggestion: {},
             onRated: {},
         )
         .padding(16)
