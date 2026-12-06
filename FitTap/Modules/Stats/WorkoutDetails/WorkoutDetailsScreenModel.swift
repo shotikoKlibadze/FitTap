@@ -1,3 +1,4 @@
+import DesignSystem
 import FactoryKit
 import Foundation
 import SwiftUI
@@ -5,7 +6,8 @@ import SwiftUI
 /// One finished workout, as History opens it: its name, colour and times
 /// from the session, and the heart rate and calories Health recorded for it
 /// (read once the screen shows, through the session's Health workout id).
-/// Effort comes from how its exercises were rated. Each new best set in it
+/// Effort comes from how its exercises were rated. A run shows the time
+/// it spent in each heart-rate zone, saved when it finished. Each new best set in it
 /// gets a card, whose note the on-device coach writes while the screen is
 /// open (`CoachAI`, nothing saved).
 @MainActor
@@ -15,6 +17,9 @@ final class WorkoutDetailsScreenModel {
     private(set) var color: Color = .clear
     private(set) var dateLine = ""
     private(set) var hero = WorkoutHeroItem(minutes: 0, averageHeartRate: nil, peakHeartRate: nil, activeEnergy: nil, effortScore: nil, source: nil)
+
+    /// The run's time in each heart-rate zone; empty when none was saved.
+    private(set) var zoneRows: [HeartRateZoneRow] = []
 
     /// One per exercise that beat its best, in the workout's order.
     private(set) var newBests: [NewBestItem] = []
@@ -48,6 +53,7 @@ final class WorkoutDetailsScreenModel {
             effortScore: WorkoutHeroItem.effortScore(of: session.workout.exercises.compactMap(\.effort)),
             source: nil,
         )
+        zoneRows = Self.zoneRows(of: session.workout)
         let order = session.workout.exercises.sorted { $0.order < $1.order }.map(\.exerciseID)
         let bests = statsStore.newBests(inSession: sessionID)
             .sorted { (order.firstIndex(of: $0.exerciseID) ?? .max) < (order.firstIndex(of: $1.exerciseID) ?? .max) }
@@ -61,6 +67,18 @@ final class WorkoutDetailsScreenModel {
                 now: facts.newSet,
                 note: "",
             ))
+        }
+    }
+
+    /// The first exercise with saved zone times, as rows with their ranges.
+    private static func zoneRows(of workout: WorkoutTemplate) -> [HeartRateZoneRow] {
+        guard let cardio = workout.exercises.sorted(by: { $0.order < $1.order }).compactMap(\.cardio).first(where: { $0.zoneSeconds != nil }),
+              let seconds = cardio.zoneSeconds,
+              let zones = cardio.zoneLowerBounds.flatMap(HeartRateZones.init(lowerBounds:)),
+              seconds.count == zones.count
+        else { return [] }
+        return seconds.enumerated().map { index, time in
+            HeartRateZoneRow(zone: index + 1, range: zones.rangeText(ofZone: index + 1), time: time)
         }
     }
 

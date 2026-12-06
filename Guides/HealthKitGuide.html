@@ -303,7 +303,7 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
 <section>
   <div class="eyebrow">Cardio</div>
   <h2>The run screen</h2>
-  <p>A workout marked <b>Cardio</b> doesn't open the exercise cards. It opens the run screen: a heart-rate gauge with five zones, and four tiles for active calories, speed, distance and time. You watch it from the treadmill and tap nothing until Finish Run.</p>
+  <p>A workout marked <b>Cardio</b> doesn't open the exercise cards. It opens the run screen: a heart-rate gauge with five zones, four tiles for active calories, speed, distance and time, and below them the time spent in each zone. You watch it from the treadmill and tap nothing until Finish Run.</p>
   <div class="rule-box">
     <ul>
       <li><b>The Watch measures, the iPhone shows.</b> Every few seconds the Watch sends one <b>stats</b> message: heart rate now, active calories so far, metres covered, metres per second, and where the heart-rate zones begin. The iPhone has no sensor of its own to add.</li>
@@ -311,7 +311,8 @@ footer { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--lin
       <li><b>The zones are Health's own.</b> The Watch reads the zones set in Health (the same ones Apple's Workout app uses) and sends where zones 2, 3, 4 and 5 begin: four numbers, such as 120, 137, 152, 168. Until they arrive, the iPhone estimates them from age.</li>
       <li><b>The iPhone works out the zone itself.</b> With a heart rate of 146 and those four numbers, it's zone 3, a little past its middle; that is also where the gauge's knob sits. Health only announces a zone when it changes, which is too coarse for a knob that should glide.</li>
       <li><b>One colour says how hard it is.</b> The lit gauge segment, the heart-rate number, the zone pill and the speed all take the zone's colour: blue, teal, yellow, orange, red.</li>
-      <li><b>Finish Run writes what happened.</b> The session's first cardio exercise gets the real duration and, when the Watch measured it, the distance and the average speed. Then the workout is saved to Health as before.</li>
+      <li><b>Time in each zone counts live.</b> Under the tiles, one row per zone: its colour, a bar as long as its share of the run, the minutes and seconds, and the heart rates it covers (like "138–148 bpm"). The zone you're in now ticks every second. The iPhone adds up the time itself each time the zone changes; seconds with no heart rate count toward no zone.</li>
+      <li><b>Finish Run writes what happened.</b> The session's first cardio exercise gets the real duration and, when the Watch measured them, the distance, the average speed and the time in each zone, together with the zone ranges it was counted against (Health's zones can change later). Opening the finished workout from History shows those zone times under the hero card. Then the workout is saved to Health as before.</li>
       <li><b>The screen stays awake</b> while the run is on, so the phone doesn't lock on the treadmill.</li>
     </ul>
   </div>
@@ -377,7 +378,7 @@ Planning/HealthKitPlanning.md    <span class="c">the detailed plan</span></pre>
     <li><span class="n">5</span><span>Start from the iPhone opens the Watch; after 15 seconds without an answer, the iPhone records</span><span class="tag">built</span></li>
     <li><span class="n">6</span><span>Lock screen Live Activity; recovering after a crash</span><span class="tag">not started</span></li>
     <li><span class="n">7</span><span>The run screen: zones, distance and speed from the Watch, live on the iPhone</span><span class="tag">built</span></li>
-    <li><span class="n">8</span><span>A run screen on the Watch itself; outdoor runs; pace and time in each zone on the finish card</span><span class="tag">not started</span></li>
+    <li><span class="n">8</span><span>A run screen on the Watch itself; outdoor runs; pace on the finish card</span><span class="tag">not started</span></li>
   </ul>
 
   <h3>To find out on real devices</h3>
@@ -392,7 +393,7 @@ Planning/HealthKitPlanning.md    <span class="c">the detailed plan</span></pre>
 </section>
 
 <footer>
-  Last updated 2026-12-01. Source of truth: <code>Planning/HealthKitPlanning.md</code>. Apple facts: <code>Knowledge/iOSHealthKit/</code> and <code>Knowledge/watchOS/</code> §3. Related: Watch Guide.
+  Last updated 2026-12-02. Source of truth: <code>Planning/HealthKitPlanning.md</code>. Apple facts: <code>Knowledge/iOSHealthKit/</code> and <code>Knowledge/watchOS/</code> §3. Related: Watch Guide.
 </footer>
 
 </div>

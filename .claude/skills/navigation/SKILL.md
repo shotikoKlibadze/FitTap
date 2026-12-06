@@ -60,7 +60,7 @@ The screen model owns the destination as plain optional state — setting it pre
 Imperative navigation lives in the **Screen** via `@Environment(\.navigator)`: `pop()`, `pop(last:)`, `popToRoot()`, `dismiss()`.
 
 - **Never use `@Environment(\.dismiss)`** — always the navigator, so dismissal participates in the managed context.
-- `dismiss()` returns whether anything was dismissed. A screen that can arrive both pushed and presented uses the fallback chain: dismiss, else pop.
+- **Back buttons call `navigator.back()`** — pop, else dismiss. Never dismiss first: `dismiss()` closes the sheet or cover the screen sits in even when the screen was pushed inside it, so a screen pushed in a presented flow (a workout session cover) would close the whole flow. Call `dismiss()` directly only to close the presented flow on purpose.
 - A `.managedCover` has no swipe-down gesture — it must render an explicit close affordance (toolbar close button calling `navigator.dismiss()`).
 - Unsaved-data guard: `.interactiveDismissDisabled(hasUnsavedChanges)` on the presented content plus an explicit close button that confirms.
 
@@ -89,4 +89,4 @@ Cross-feature or notification-driven navigation broadcasts values: `navigator.se
 6. Dismiss/pop via `navigator` in the Screen — never `@Environment(\.dismiss)`, never `NavigationLink`.
 7. Values return to parents through checkpoints; `returnToCheckpoint` does the popping itself.
 8. Mutable-model destination cases hash by a stable kind.
-9. The navigation bar is `.appToolbar(...)` on the Screen — title + back button by default; `onBack` calls the navigator (dismiss, else pop). Never on a View, never the system back button.
+9. The navigation bar is `.appToolbar(...)` on the Screen — title + back button by default; `onBack` calls `navigator.back()` (pop, else dismiss). Never on a View, never the system back button.

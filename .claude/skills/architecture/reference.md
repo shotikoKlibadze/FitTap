@@ -25,8 +25,7 @@ struct SomeScreen: View {
     }
 
     private func handleBack() {
-        if navigator.dismiss() { return }   // was presented → close
-        navigator.pop()                     // was pushed → go back
+        navigator.back()   // pushed → go back; root of a sheet/cover → close it
     }
 }
 ```

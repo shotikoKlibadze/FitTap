@@ -3,9 +3,9 @@ import SwiftUI
 
 /// A run in progress, read at arm's length from a phone on the treadmill.
 /// The heart-rate gauge takes the top; under it four tiles: active
-/// calories, speed, distance and time. Everything is on screen at once.
-/// The content only scrolls on a screen too small to hold it, and "Finish
-/// Run" stays pinned at the bottom either way.
+/// calories, speed, distance and time. Those are on screen at once; below
+/// them, a scroll away, the time spent in each heart-rate zone, counting
+/// live. "Finish Run" stays pinned at the bottom.
 ///
 /// The zone's colour runs through the screen: the lit gauge segment, the
 /// heart-rate number, the zone pill and the speed all take it, so one
@@ -28,6 +28,8 @@ struct CardioWorkoutSessionView: View {
     let gaugePosition: Double
     /// When the heart rate entered the zone.
     let zoneEnteredAt: Date?
+    /// Every zone and the time spent in it.
+    let zoneRows: [HeartRateZoneRow]
     /// Formatted, or "—" when nothing measures them.
     let activeEnergy: String
     let speed: String
@@ -54,6 +56,10 @@ struct CardioWorkoutSessionView: View {
                     zoneEnteredAt: zoneEnteredAt,
                 )
                 tiles
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "Heart Rate Zones")
+                    HeartRateZoneList(rows: zoneRows)
+                }
             }
         }
         .contentMargins(.horizontal, gutter, for: .scrollContent)
@@ -162,6 +168,23 @@ private struct CardioWorkoutSessionViewPreviewHost: View {
     @State private var index = 0
     @State private var zoneEnteredAt = Date.now
     @State private var isConfirmingExit = false
+    /// Seconds in each zone before the current stay.
+    @State private var zoneTimes: [Int: TimeInterval] = [1: 312, 2: 205]
+
+    private var zoneRows: [HeartRateZoneRow] {
+        let current = moments[index].heartRate.map(zones.zone(for:))
+        let starts = zones.lowerBounds.map { Int($0) }
+        return (1...zones.count).map { number in
+            HeartRateZoneRow(
+                zone: number,
+                range: number == 1 ? "<\(starts[0])"
+                    : number == zones.count ? "\(starts[number - 2])+"
+                    : "\(starts[number - 2])–\(starts[number - 1] - 1)",
+                time: zoneTimes[number] ?? 0,
+                runningSince: number == current ? zoneEnteredAt : nil,
+            )
+        }
+    }
 
     var body: some View {
         let moment = moments[index]
@@ -174,6 +197,7 @@ private struct CardioWorkoutSessionViewPreviewHost: View {
             zoneCount: zones.count,
             gaugePosition: moment.heartRate.map(zones.position(of:)) ?? 0,
             zoneEnteredAt: zoneEnteredAt,
+            zoneRows: zoneRows,
             activeEnergy: moment.activeEnergy,
             speed: moment.speed,
             distance: moment.distance,
@@ -181,6 +205,9 @@ private struct CardioWorkoutSessionViewPreviewHost: View {
             onEndWorkout: {},
             // Finish steps to the next zone, so the glide can be watched.
             onFinish: {
+                if let zone = moment.heartRate.map(zones.zone(for:)) {
+                    zoneTimes[zone, default: 0] += Date.now.timeIntervalSince(zoneEnteredAt)
+                }
                 index = (index + 1) % moments.count
                 zoneEnteredAt = .now
             },

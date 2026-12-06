@@ -292,10 +292,6 @@ struct WorkoutView: View {
         } else {
             section("Exercises") {
                 VStack(spacing: 12) {
-                    // Reading, the cards take no touches but their suggestion
-                    // button (`ExerciseCard` in `.view`), so a press can't
-                    // start the reorder lift, which would start even with
-                    // reordering off.
                     exerciseList
                     if isEditing {
                         AddButton(title: "Add Exercise", action: onTapAddExercise)
@@ -306,13 +302,15 @@ struct WorkoutView: View {
         }
     }
 
-    /// The exercise cards. A finished workout's list has no reordering at
-    /// all — its sets' checks need their own long press to fail a set, and
-    /// the reorder lift would take it. Every other list reorders while
-    /// editing. "Add Exercise" sits outside either.
+    /// The exercise cards. Only an editable plan reorders, and only while
+    /// editing: `.reorderable()` lifts a card on a long press even with the
+    /// container disabled, and that press also cancels the edge swipe back.
+    /// So reading — and a finished workout, whose set checks need their own
+    /// long press to fail a set — use the plain list. "Add Exercise" sits
+    /// outside either.
     @ViewBuilder
     private var exerciseList: some View {
-        if isLoggedWorkout {
+        if isLoggedWorkout || !isEditing {
             VStack(spacing: 12) {
                 ForEach(exercises) { workoutExercise in
                     exerciseRow(workoutExercise)
@@ -323,10 +321,10 @@ struct WorkoutView: View {
                 ForEach(exercises) { workoutExercise in
                     exerciseRow(workoutExercise)
                 }
-                // While editing, hold an exercise and drag it to reorder.
+                // Hold an exercise and drag it to reorder.
                 .reorderable()
             }
-            .reorderContainer(for: WorkoutExercise.self, isEnabled: isEditing) { difference in
+            .reorderContainer(for: WorkoutExercise.self, isEnabled: true) { difference in
                 withAnimation(.smooth(duration: 0.3)) {
                     exercises.reorder(difference)
                 }
@@ -382,20 +380,11 @@ struct WorkoutView: View {
                     .transition(.opacity)
                 }
             }
-            // While editing, swipe left to delete the exercise. The action is
-            // always declared — an `if` here left the swipe with nothing to
-            // reveal. Reading, the cards take no touches, so it can't start.
-            .swipeActions(edge: .trailing) {
-                Button(role: .destructive) {
-                    withAnimation(.smooth(duration: 0.25)) {
-                        onRemoveExercise(workoutExercise.id)
-                    }
-                } label: {
-                    Label { Text("Delete") } icon: { FTIcons.trash }
-                        // Just the icon, centred; "Delete" stays for VoiceOver.
-                        .labelStyle(.iconOnly)
-                }
-            }
+            // While editing, swipe left to delete the exercise. Reading, no
+            // swipe at all, so a touch on a card can't block the swipe back.
+            .modifier(DeleteSwipeAction(isEnabled: isEditing) {
+                onRemoveExercise(workoutExercise.id)
+            })
             // Each row carries its exercise's id for the reorder container,
             // which crashes without it.
             .id(workoutExercise.id)

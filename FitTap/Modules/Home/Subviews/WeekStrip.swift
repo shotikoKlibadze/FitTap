@@ -4,7 +4,8 @@ import SwiftUI
 /// Weeks as horizontally paged rows of seven day cells, with page dots below.
 /// The owner holds which week is showing and which day is selected; tapping
 /// the selected day again clears the selection. One green ring marks the
-/// selected day and slides across the week to the next tapped cell.
+/// selected day and slides across the week to the next tapped cell; a white
+/// ring marks today whenever another day is selected.
 ///
 /// The strip runs the full screen width so cells slide all the way to the
 /// edges while paging; its own content margins put each resting week on the
@@ -17,24 +18,6 @@ struct WeekStrip: View {
     let weeks: [WeekStripWeek]
     @Binding var currentWeek: WeekStripWeek.ID?
     @Binding var selectedDay: WeekStripDay.ID?
-    /// Each change flashes the selection ring white for a moment — "you're
-    /// already here".
-    let flashTrigger: Int
-
-    init(
-        weeks: [WeekStripWeek],
-        currentWeek: Binding<WeekStripWeek.ID?>,
-        selectedDay: Binding<WeekStripDay.ID?>,
-        flashTrigger: Int = 0,
-    ) {
-        self.weeks = weeks
-        _currentWeek = currentWeek
-        _selectedDay = selectedDay
-        self.flashTrigger = flashTrigger
-    }
-
-    /// The ring is mid-flash.
-    @State private var isFlashing = false
 
     /// Where the strip is scrolled. Scroll updates land without an
     /// animation, so the strip republishes them to `currentWeek` inside one —
@@ -68,6 +51,7 @@ struct WeekStrip: View {
                                 ) {
                                     select(day.id)
                                 }
+                                .overlay { todayRing(for: day) }
                                 // Every cell is a source; the ring reads whichever matches.
                                 .matchedGeometryEffect(id: day.id, in: cells, isSource: true)
                             }
@@ -118,13 +102,6 @@ struct WeekStrip: View {
                 position.scrollTo(id: week, anchor: .center)
             }
         }
-        .onChange(of: flashTrigger) {
-            withAnimation(.easeOut(duration: 0.12)) { isFlashing = true }
-            Task {
-                try? await Task.sleep(for: .milliseconds(220))
-                withAnimation(.easeIn(duration: 0.3)) { isFlashing = false }
-            }
-        }
     }
 
     /// The page the scroll view is on.
@@ -157,8 +134,20 @@ struct WeekStrip: View {
     private func selectionRing(in week: WeekStripWeek) -> some View {
         if let selectedDay, week.days.contains(where: { $0.id == selectedDay }) {
             WeekStripDayCell.shape
-                .strokeBorder(isFlashing ? FTColors.textPrimary : FTColors.greenAccent, lineWidth: 2)
+                .strokeBorder(FTColors.greenAccent, lineWidth: 2)
                 .matchedGeometryEffect(id: selectedDay, in: cells, isSource: false)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        }
+    }
+
+    /// Today's white ring. It steps aside while today is selected, so the
+    /// green ring sits there alone.
+    @ViewBuilder
+    private func todayRing(for day: WeekStripDay) -> some View {
+        if day.isToday, selectedDay != day.id {
+            WeekStripDayCell.shape
+                .strokeBorder(FTColors.textPrimary, lineWidth: 2)
                 .allowsHitTesting(false)
                 .transition(.opacity)
         }

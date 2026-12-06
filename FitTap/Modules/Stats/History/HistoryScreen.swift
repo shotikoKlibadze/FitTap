@@ -30,7 +30,7 @@ struct HistoryScreen: View {
     }
 
     private func handleBack() {
-        if navigator.dismiss() { return }
-        navigator.pop()
+        // Back one pushed screen; at the root of a sheet or cover, close it.
+        navigator.back()
     }
 }

@@ -1,8 +1,10 @@
 import DesignSystem
 import SwiftUI
 
-/// The Stats tab: the title, then sections stacked in one scroll, each a
-/// `SectionHeader` and a card. Suggestions, History, Progression, Cardio and
+/// The Stats tab: sections stacked in one scroll under the navigation
+/// bar's large title (set on the Screen), each a `SectionHeader` and a
+/// card. The bar's fade comes in once the title has shrunk
+/// (`largeTitleFade()`). Suggestions, History, Progression, Cardio and
 /// Balance. History's calendar months sit in a horizontal scroll, oldest
 /// first; tapping one opens that month's list of workouts.
 struct StatsView: View {
@@ -27,11 +29,6 @@ struct StatsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text("Statistics")
-                    .font(FTFonts.largeTitleBold)
-                    .foregroundStyle(FTColors.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 10)
                 if let suggestion {
                     sectionTitle("Suggestions", isFirst: true, seeAllAction: onTapSuggestionsSeeAll)
                     SuggestionCard(title: suggestion.title, message: suggestion.message) {
@@ -47,10 +44,13 @@ struct StatsView: View {
                 sectionTitle("Balance")
                 StatsBalanceCard(items: balanceItems, onTap: onTapBalance)
             }
+            // As on Workouts: the same gap under the large title.
+            .padding(.top)
         }
         .contentMargins(.horizontal, gutter, for: .scrollContent)
         .contentMargins(.bottom, 32, for: .scrollContent)
         .scrollIndicators(.hidden)
+        .largeTitleFade()
         .background(FTColors.background)
     }
 
@@ -133,22 +133,28 @@ struct StatsView: View {
 #if DEBUG
 private struct StatsViewPreviewHost: View {
     var body: some View {
-        StatsView(
-            suggestion: .sample,
-            calendarMonths: StatsCalendarMonth.samples,
-            currentMonthID: StatsCalendarMonth.samples.last?.id ?? .now,
-            progressionItems: StatsProgressionItem.samples,
-            cardioWeekMinutes: 34,
-            cardioMonthMinutes: 85,
-            balanceItems: StatsBalanceItem.samples,
-            onTapSuggestionsSeeAll: {},
-            onTapSuggestion: { _ in },
-            onTapCalendarSeeAll: {},
-            onTapCalendarMonth: { _ in },
-            onTapProgressionSeeAll: {},
-            onTapProgression: { _ in },
-            onTapBalance: { _ in },
-        )
+        NavigationStack {
+            StatsView(
+                suggestion: .sample,
+                calendarMonths: StatsCalendarMonth.samples,
+                currentMonthID: StatsCalendarMonth.samples.last?.id ?? .now,
+                progressionItems: StatsProgressionItem.samples,
+                cardioWeekMinutes: 34,
+                cardioMonthMinutes: 85,
+                balanceItems: StatsBalanceItem.samples,
+                onTapSuggestionsSeeAll: {},
+                onTapSuggestion: { _ in },
+                onTapCalendarSeeAll: {},
+                onTapCalendarMonth: { _ in },
+                onTapProgressionSeeAll: {},
+                onTapProgression: { _ in },
+                onTapBalance: { _ in },
+            )
+            .navigationTitle("Statistics")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .scrollEdgeEffectHidden(true, for: .top)
+        }
     }
 }
 #Preview("Dark") {

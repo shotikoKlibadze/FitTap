@@ -1,3 +1,4 @@
+import DesignSystem
 import FactoryKit
 import Foundation
 
@@ -5,11 +6,11 @@ import Foundation
 /// on the treadmill. Nothing is tapped during it. The Watch measures
 /// (heart rate, calories, distance, speed) and this model turns the
 /// readings into what the screen shows: the heart-rate zone, how far along
-/// the gauge the knob sits, how long the zone has been held, and the
-/// numbers as text.
+/// the gauge the knob sits, how long the zone has been held, how long the
+/// run has spent in each zone, and the numbers as text.
 ///
-/// Finishing writes what was measured into the session's first cardio
-/// exercise and stamps the end. Ending early throws the session away, like
+/// Finishing writes what was measured, time in each zone included, into
+/// the session's first cardio exercise and stamps the end. Ending early throws the session away, like
 /// a strength workout: one started just now is removed, a planned one goes
 /// back to planned.
 ///
@@ -33,6 +34,9 @@ final class CardioWorkoutSessionScreenModel {
     private(set) var zone: Int?
     /// When the heart rate entered `zone`.
     private(set) var zoneEnteredAt: Date?
+    /// Seconds spent in each zone (keyed from 1) before the current stay in
+    /// `zone`. Time without a heart rate counts toward none.
+    private var zoneTimes: [Int: TimeInterval] = [:]
 
     /// Active kilocalories so far.
     private var activeEnergy: Double?
@@ -125,8 +129,12 @@ final class CardioWorkoutSessionScreenModel {
         heartRate = readings.heartRate
         let current = readings.heartRate.map(zones.zone(for:))
         guard current != zone else { return }
+        let now = Date.now
+        if let zone, let zoneEnteredAt {
+            zoneTimes[zone, default: 0] += now.timeIntervalSince(zoneEnteredAt)
+        }
         zone = current
-        zoneEnteredAt = current == nil ? nil : .now
+        zoneEnteredAt = current == nil ? nil : now
     }
 
     // MARK: - What the screen shows
@@ -139,6 +147,19 @@ final class CardioWorkoutSessionScreenModel {
     /// gauge shows no knob, so the 0 is never seen.
     var gaugePosition: Double {
         heartRate.map(zones.position(of:)) ?? 0
+    }
+
+    /// Every zone with its heart-rate range and the time spent in it; the
+    /// zone the heart rate is in now keeps counting on screen.
+    var zoneRows: [HeartRateZoneRow] {
+        (1...zones.count).map { number in
+            HeartRateZoneRow(
+                zone: number,
+                range: zones.rangeText(ofZone: number),
+                time: zoneTimes[number] ?? 0,
+                runningSince: number == zone ? zoneEnteredAt : nil,
+            )
+        }
     }
 
     /// "165", or "—" when nothing records calories.
@@ -204,7 +225,8 @@ final class CardioWorkoutSessionScreenModel {
 
     /// Turns the workout's first cardio exercise from a plan into what
     /// happened: the real duration and start, and, when the Watch measured
-    /// them, the distance and the average speed over the whole run.
+    /// them, the distance, the average speed over the whole run, and the
+    /// time in each heart-rate zone (with the zones it was counted against).
     ///
     /// What wasn't measured stays as planned. Without a Watch there is no
     /// distance, and the planned speed (the treadmill setting the user
@@ -226,6 +248,14 @@ final class CardioWorkoutSessionScreenModel {
             if duration > 0 {
                 entry.speedKmh = distance / duration * 3.6
             }
+        }
+        var times = zoneTimes
+        if let zone, let zoneEnteredAt {
+            times[zone, default: 0] += max(endedAt.timeIntervalSince(zoneEnteredAt), 0)
+        }
+        if times.values.contains(where: { $0 > 0 }) {
+            entry.zoneSeconds = (1...zones.count).map { times[$0] ?? 0 }
+            entry.zoneLowerBounds = zones.lowerBounds
         }
         session.workout.exercises[index].cardio = entry
     }

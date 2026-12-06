@@ -4,6 +4,19 @@ Candidate features for FitTap, with what each does and why it exists. A working 
 
 Every feature is judged by the tap test: fewer taps than the competitor, or it isn't done.
 
+## Standouts
+
+The four things that set FitTap apart, chosen 2026-12-06 after a competitor review. They lead the marketing and the landing page, and get built before features that only match competitors. Only ones that work at launch go on the landing page.
+
+| Standout | What it does | Why it stands out |
+|---|---|---|
+| **1. Plan your week on Home** | The training week is the Home screen: swipe a workout onto a day, see what's next. (§2 *Planned sessions*, §3 *Today card*.) | The big loggers (Strong, Fitbod, Hevy) don't open on a weekly plan; only small gym-only apps (SPLYT, RepDay) do. |
+| **2. A week that fixes itself** | A missed planned workout gets one quiet card the next day: *"Missed Pull Day. Move it to today and Legs to Saturday?"* **[Move] [Skip it]**. One tap re-plans the rest of the week. Rules pick the new days (keep rest days, avoid the same muscle twice in a row); the model only phrases the card. | No competitor found combines a weekly planner with one-tap rescheduling. |
+| **3. Just confirm** | Starting a workout pre-fills every set from history: last session's weight and reps, or a small step up when progression rules say so (§1 *Smart defaults*, AI plan *Progression*). Lift, tap ✓. The weight chips stay as the correction path. | Competitors add an AI to chat with; FitTap's AI removes taps. |
+| **4. Gym, runs, MMA: one week** | Every activity type lives in the same plan, log and stats, so nudges and the week planner see the whole week ("ran hard yesterday, go easier on legs"). | Planner apps are almost all gym-only; running apps ignore the gym. |
+
+Positioning line: *"Other apps added an AI to talk to. FitTap's AI just saves you taps."*
+
 ## Feature list
 
 - **Logging:** tap-to-log chips · smart defaults from history · repeat last set · sensible increments · load modes · kg/lb · cardio and timed entries · bodyweight exercises · auto rest timer · quick notes
@@ -91,6 +104,7 @@ Shota's indoor run, recorded by Apple Watch in Apple's Workout app. It's the bas
 | **Reorder and swap mid-session** | Drag to reorder; swap an exercise if a machine is taken. | Gym reality. |
 | **Session status** | Planned, done, missed. (`WorkoutSessionStatus` exists.) | Lets Home show "today" and the calendar show consistency. |
 | **Planned sessions / simple schedule** | Assign templates to days of the week. Home shows what's next. | Defaults over configuration; no periodization editor. |
+| **Missed-day reshuffle** | Standout 2: a missed planned session offers a one-tap move of it and the rest of the week. Shown at most once per missed session; ignoring it leaves it as missed. | The plan survives real life without the user redoing it. |
 
 ## 3. Home
 

@@ -3,14 +3,17 @@ import Foundation
 extension WorkoutTemplate {
     /// The workout as a plan: the same exercises, order and planned values,
     /// with everything from doing it removed — check times, failed flags,
-    /// ratings, start times and heart rate — and fresh entry ids. What gets
-    /// written back to a workout when a session's changes are kept for it.
+    /// ratings, start times, heart rate and time in each zone — and fresh
+    /// entry ids. What gets written back to a workout when a session's
+    /// changes are kept for it.
     func asPlan() -> WorkoutTemplate {
         var plan = withFreshEntryIDs()
         for exercise in plan.exercises.indices {
             plan.exercises[exercise].effort = nil
             plan.exercises[exercise].cardio?.startedAt = nil
             plan.exercises[exercise].cardio?.averageHeartRate = nil
+            plan.exercises[exercise].cardio?.zoneSeconds = nil
+            plan.exercises[exercise].cardio?.zoneLowerBounds = nil
             for set in plan.exercises[exercise].sets.indices {
                 plan.exercises[exercise].sets[set].loggedAt = nil
                 plan.exercises[exercise].sets[set].failed = false

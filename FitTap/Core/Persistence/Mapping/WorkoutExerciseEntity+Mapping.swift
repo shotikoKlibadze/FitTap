@@ -22,6 +22,8 @@ extension WorkoutExerciseEntity {
             count: cardioCount,
             startedAt: cardioStartedAt,
             averageHeartRate: cardioAverageHeartRate,
+            zoneSeconds: cardioZoneSeconds,
+            zoneLowerBounds: cardioZoneLowerBounds,
         )
     }
 
@@ -36,6 +38,8 @@ extension WorkoutExerciseEntity {
         cardioCount = exercise.cardio?.count
         cardioStartedAt = exercise.cardio?.startedAt
         cardioAverageHeartRate = exercise.cardio?.averageHeartRate
+        cardioZoneSeconds = exercise.cardio?.zoneSeconds
+        cardioZoneLowerBounds = exercise.cardio?.zoneLowerBounds
         sets = SetEntryEntity.sync(exercise.sets, existing: sets ?? [], in: context)
     }
 

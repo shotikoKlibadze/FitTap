@@ -27,6 +27,8 @@ final class WorkoutExerciseEntity {
     var cardioCount: Int?
     var cardioStartedAt: Date?
     var cardioAverageHeartRate: Double?
+    var cardioZoneSeconds: [Double]?
+    var cardioZoneLowerBounds: [Double]?
 
     var template: WorkoutTemplateEntity?
     var session: WorkoutSessionEntity?

@@ -4,6 +4,8 @@ Candidate AI features for FitTap and the Apple technology each one maps to. A wo
 
 **Governing rule:** numbers and decisions come from Swift rules (later, a small Core ML/Core AI model). The LLM phrases, interprets and extracts. It never decides a weight, a rep count or a plan on its own.
 
+**Positioning:** AI that saves taps, not AI to chat with. Two of FitTap's four standouts are AI features — *Just confirm* (pre-filled sets) and *A week that fixes itself* (one-tap reshuffle); see [FeaturePlanning.md → Standouts](FeaturePlanning.md#standouts). Both follow the governing rule: rules pick the weights and the days, the model only phrases the card.
+
 ## Feature list
 
 - **On-device Foundation Models:** coach nudges · post-workout summary · free-text logging · exercise matching and tagging · photo logging · ask my history

@@ -28,6 +28,7 @@ struct CardioWorkoutSessionScreen: View {
             zoneCount: screenModel.zoneCount,
             gaugePosition: screenModel.gaugePosition,
             zoneEnteredAt: screenModel.zoneEnteredAt,
+            zoneRows: screenModel.zoneRows,
             activeEnergy: screenModel.activeEnergyText,
             speed: screenModel.speedText,
             distance: screenModel.distanceText,

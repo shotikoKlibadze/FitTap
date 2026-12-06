@@ -86,11 +86,11 @@ struct SomeScreen: View {
 navigator.pop()            // back one pushed screen
 navigator.pop(last: 2)     // back two
 navigator.popToRoot()      // clear this stack
-navigator.dismiss()        // close the presented sheet/cover — returns Bool
+navigator.dismiss()        // close the presented sheet/cover this stack sits in — returns Bool
+navigator.back()           // pop, else dismiss — what every back button calls
 
-private func handleClose() {
-    if navigator.dismiss() { return }   // was presented → closed
-    navigator.pop()                     // was pushed → go back
+private func handleBack() {
+    navigator.back()   // pushed → go back; root of a sheet/cover → close it
 }
 ```
 

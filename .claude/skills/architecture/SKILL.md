@@ -55,7 +55,7 @@ The Screen is the smart layer and the only one that composes the other two:
 - **All navigation and presentation go through the screen's destination enum** (see the `navigation` skill): the ScreenModel sets `destination` in its intent methods, and the Screen binds it once with `.navigate(to:)`. Pushes, sheets, and covers are all destination cases — raw `.sheet` / `.fullScreenCover` / `NavigationLink` are banned in feature code. Views never present anything.
 - **Imperative navigation** (pop, dismiss, checkpoint returns) lives in the Screen via `@Environment(\.navigator)`.
 - Lifecycle wiring (`.task`, `.onAppear`, `.onChange`) lives here.
-- **The toolbar is attached here, never in the View.** Every Screen ends with `.appToolbar(title:onBack:)` (see the `design-system` skill): a title and a back button are the default on every screen, and `onBack` routes to the navigator (dismiss, else pop). Drop the back button or the title only when explicitly told to. Views never draw header rows, titles, cancel/back buttons, or call `.toolbar` / `.appToolbar`. *Enforced by the `check-toolbar-on-screen.sh` hook.*
+- **The toolbar is attached here, never in the View.** Every Screen ends with `.appToolbar(title:onBack:)` (see the `design-system` skill): a title and a back button are the default on every screen, and `onBack` calls `navigator.back()` (pop, else dismiss — see the `navigation` skill). Drop the back button or the title only when explicitly told to. Views never draw header rows, titles, cancel/back buttons, or call `.toolbar` / `.appToolbar`. *Enforced by the `check-toolbar-on-screen.sh` hook.*
 
 ## The ScreenModel
 

@@ -1,22 +1,20 @@
 import DesignSystem
 import SwiftUI
 
+/// Home: the week strip under the navigation bar's large title, which
+/// names the week on screen ("This Week", "Last Week", the dates…) and is
+/// set on the Screen. Under the strip, the selected day and the week's
+/// workouts. The bar's fade comes in once the title has shrunk
+/// (`largeTitleFade()`).
 struct HomeView: View {
-    let profileTitle: String
-    let profileSubtitle: String
     let weeks: [WeekStripWeek]
     @Binding var currentWeek: Date?
     @Binding var selectedDay: Date?
-    let weekTitle: String
     let dayTitle: String?
     let dayItem: SessionCardItem?
     let dayAddTitle: String?
     let weekListTitle: String
     let weekItems: [SessionCardItem]
-    /// Bumped when "Today" lands where the user already is; the strip's ring
-    /// flashes.
-    let todayFlash: Int
-    let onTapToday: () -> Void
     let onTapPlanWorkout: () -> Void
     let onTapSession: (UUID) -> Void
     /// Swiped and tapped Delete (or swiped all the way) on a session card.
@@ -30,16 +28,10 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ProfileHeader(image: nil, title: profileTitle, subtitle: profileSubtitle)
-                    .padding(.bottom, 22)
-                SectionHeader(title: weekTitle, actionTitle: "Today", seeAllAction: onTapToday)
-                    .contentTransition(.opacity)
-                    .padding(.bottom, 12)
                 WeekStrip(
                     weeks: weeks,
                     currentWeek: sliding($currentWeek, forward: $weekForward),
                     selectedDay: $selectedDay,
-                    flashTrigger: todayFlash,
                 )
                 // Out of the screen gutter to the edges; the strip insets
                 // its own weeks back onto it.
@@ -59,10 +51,13 @@ struct HomeView: View {
                 }
             }
             .animation(.smooth(duration: 0.3), value: selectedDay)
+            // As on Workouts and Stats: the same gap under the large title.
+            .padding(.top)
         }
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .contentMargins(.bottom, 32, for: .scrollContent)
         .scrollIndicators(.hidden)
+        .largeTitleFade()
         // Swipe actions on the session cards: one open at a time, closed by
         // scrolling or a tap elsewhere.
         .swipeActionsContainer()
@@ -167,24 +162,25 @@ private struct HomeViewPreviewHost: View {
     @State private var selectedDay: Date? = WeekStripWeek.samples[1].days[1].id
 
     var body: some View {
-        HomeView(
-            profileTitle: "Dan, 27",
-            profileSubtitle: "78.4 kg · down 0.6 this month",
-            weeks: WeekStripWeek.samples,
-            currentWeek: $currentWeek,
-            selectedDay: $selectedDay,
-            weekTitle: "This Week",
-            dayTitle: "Today",
-            dayItem: nil,
-            dayAddTitle: "Plan workout",
-            weekListTitle: "Ongoing Week",
-            weekItems: SessionCardItem.samples,
-            todayFlash: 0,
-            onTapToday: {},
-            onTapPlanWorkout: {},
-            onTapSession: { _ in },
-            onDeleteSession: { _ in },
-        )
+        NavigationStack {
+            HomeView(
+                weeks: WeekStripWeek.samples,
+                currentWeek: $currentWeek,
+                selectedDay: $selectedDay,
+                dayTitle: "Today",
+                dayItem: nil,
+                dayAddTitle: "Plan workout",
+                weekListTitle: "Ongoing Week",
+                weekItems: SessionCardItem.samples,
+                onTapPlanWorkout: {},
+                onTapSession: { _ in },
+                onDeleteSession: { _ in },
+            )
+            .navigationTitle("This Week")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .scrollEdgeEffectHidden(true, for: .top)
+        }
     }
 }
 #Preview("Dark") {

@@ -117,8 +117,43 @@ private struct InteractivePopEnabler: UIViewRepresentable {
                   let coordinator = navigationController?.transitionCoordinator
             else { return }
             didBindTransitionCompletion = true
+            hideBarItemsIfPoppingToRoot(with: coordinator)
             coordinator.animate(alongsideTransition: nil) { [weak self] _ in
                 self?.clearPopInFlight()
+            }
+        }
+
+        /// Swiping back to a tab root, hides the leaving screen's bar
+        /// buttons for the length of the swipe.
+        ///
+        /// Between two pushed screens UIKit morphs the back button from one
+        /// to the other, so it stays put. A tab root has no back button, so
+        /// there's nothing to morph into and UIKit slides the buttons out
+        /// with the old screen instead — they visibly travel across the bar.
+        /// Hiding them as the swipe starts removes that; they come back when
+        /// the swipe finishes or is cancelled.
+        ///
+        /// > Important: Hide the leaving screen's `UIBarButtonItem`s with
+        /// > `isHidden` — never the whole `UINavigationBar`. Tab roots use the
+        /// > large title, which lives in the bar: hiding the bar takes its
+        /// > height out of the root's safe area, and the root's content
+        /// > slides up under the title mid-swipe. Never `alpha` either: UIKit
+        /// > drives alpha itself during the transition.
+        private func hideBarItemsIfPoppingToRoot(with coordinator: UIViewControllerTransitionCoordinator) {
+            guard let navigationController,
+                  let destination = coordinator.viewController(forKey: .to),
+                  navigationController.viewControllers.first === destination,
+                  let leaving = coordinator.viewController(forKey: .from)
+            else { return }
+            let item = leaving.navigationItem
+            let groups = item.leadingItemGroups + item.trailingItemGroups
+            var buttons = (item.leftBarButtonItems ?? []) + (item.rightBarButtonItems ?? [])
+            buttons += groups.flatMap(\.barButtonItems)
+            var seen = Set<ObjectIdentifier>()
+            let shown = buttons.filter { !$0.isHidden && seen.insert(ObjectIdentifier($0)).inserted }
+            shown.forEach { $0.isHidden = true }
+            coordinator.animate(alongsideTransition: nil) { _ in
+                shown.forEach { $0.isHidden = false }
             }
         }
 

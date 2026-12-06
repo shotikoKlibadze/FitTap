@@ -55,7 +55,7 @@ struct AddExerciseScreen: View {
     }
 
     private func handleClose() {
-        if navigator.dismiss() { return }
-        navigator.pop()
+        // Back one pushed screen; at the root of a sheet or cover, close it.
+        navigator.back()
     }
 }

@@ -19,6 +19,7 @@ struct WorkoutDetailsScreen: View {
             color: screenModel.color,
             dateLine: screenModel.dateLine,
             hero: screenModel.hero,
+            zoneRows: screenModel.zoneRows,
             newBests: screenModel.newBests,
         )
         .task {
@@ -34,7 +35,7 @@ struct WorkoutDetailsScreen: View {
     }
 
     private func handleBack() {
-        if navigator.dismiss() { return }
-        navigator.pop()
+        // Back one pushed screen; at the root of a sheet or cover, close it.
+        navigator.back()
     }
 }

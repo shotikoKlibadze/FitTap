@@ -14,14 +14,10 @@ final class HomeScreenModel {
     /// The day whose card shows under the strip; today to begin with. Only a
     /// tap changes it — paging to another week leaves it where it was.
     var selectedDay: Date?
-    /// Bumped when "Today" is tapped with today already selected: the strip
-    /// flashes its ring to say "you're here".
-    private(set) var todayFlash = 0
 
     @ObservationIgnored
     @Injected(\.workoutSessionStore) private var sessionStore
 
-    private let profile = ProfileData.profile
     private let thisWeekStart: Date
     init() {
         let thisWeekStart = WeekCalendar.startOfWeek(containing: .now)
@@ -32,25 +28,6 @@ final class HomeScreenModel {
 
     private var calendar: Calendar { WeekCalendar.calendar }
     private var today: Date { calendar.startOfDay(for: .now) }
-
-    // MARK: - Profile
-
-    var profileTitle: String {
-        profile.age.map { "\(profile.name), \($0)" } ?? profile.name
-    }
-
-    /// "78.4 kg · down 0.6 this month" — whichever parts the profile has.
-    var profileSubtitle: String {
-        var parts: [String] = []
-        if let weight = profile.weightKg {
-            parts.append("\(weight.formatted(.number.precision(.fractionLength(1)))) kg")
-        }
-        if let change = profile.weightChangeKgThisMonth, change != 0 {
-            let amount = abs(change).formatted(.number.precision(.fractionLength(1)))
-            parts.append("\(change < 0 ? "down" : "up") \(amount) this month")
-        }
-        return parts.joined(separator: " · ")
-    }
 
     // MARK: - Week strip
 
@@ -85,9 +62,15 @@ final class HomeScreenModel {
                 title: session.workout.name,
                 dotColor: session.workout.color.color,
                 status: cellStatus(for: session.status),
+                isToday: date == today,
             )
         }
-        return WeekStripDay(date: date, title: date == today ? "Today" : nil, status: date < today ? .passed : .free)
+        return WeekStripDay(
+            date: date,
+            title: date == today ? "Today" : nil,
+            status: date < today ? .passed : .free,
+            isToday: date == today,
+        )
     }
 
     private func cellStatus(for status: WorkoutSessionStatus) -> WeekStripDayCell.Status {
@@ -99,6 +82,7 @@ final class HomeScreenModel {
     }
 
     /// "Last Week" / "This Week" / "Next Week", or the dates for any other.
+    /// Home's large navigation title: it changes as the week strip is swiped.
     var weekTitle: String {
         guard let currentWeek else { return "" }
         let offset = calendar.dateComponents([.weekOfYear], from: thisWeekStart, to: currentWeek).weekOfYear
@@ -109,6 +93,9 @@ final class HomeScreenModel {
         default: return rangeText(forWeekStarting: currentWeek)
         }
     }
+
+    /// "Today" sits in the bar only while the strip is on another week.
+    var showsToday: Bool { currentWeek != thisWeekStart }
 
     // MARK: - Selected day
 
@@ -148,13 +135,8 @@ final class HomeScreenModel {
 
     // MARK: - Intents
 
-    /// "Today" beside the week title: back to this week with today selected.
-    /// Already there, the ring just flashes.
+    /// "Today" in the bar: back to this week with today selected.
     func didTapToday() {
-        if currentWeek == thisWeekStart, selectedDay == today {
-            todayFlash += 1
-            return
-        }
         currentWeek = thisWeekStart
         selectedDay = today
     }
