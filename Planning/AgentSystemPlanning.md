@@ -70,7 +70,7 @@ Stack decided on 2026-10-28: **Python** (FastAPI, Postgres) for the backend, and
 | **Headless batch ingest** (`claude -p` once per WWDC URL into `Knowledge/`) | several videos arrive at once, or ingesting by hand feels repetitive |
 | **Knowledge ingest skill** (`/ingest-video <url>`: `disable-model-invocation`, `allowed-tools` WebFetch/Read/Edit(Knowledge/**), one code file per video) | the next WWDC video is handed over for ingesting |
 | **SwiftUI expert extracts** (from AvdLee/SwiftUI-Agent-Skill, MIT): a `swiftui-correctness` skill with the checklist, state, identity and invalidation rules; iOS 26/27 deprecated-API rows into `Knowledge/`; animation precedence into the global CLAUDE.md; trace scripts as a `performance-profiling` skill | the go-ahead is given, or a SwiftUI performance or state bug shows up |
-| **Redact-secrets hook** (PreToolUse `updatedInput` swaps keys and tokens for placeholders) | the project gains a backend, a third-party model package, or any API key or token |
+| **Secrets guard hook** — built 2026-12-06 as `guard-secrets.sh`, when the Claude package and its API key arrived. It blocks instead of redacting: a key pasted into chat is not sent, a tool input holding a key is denied, and Claude can neither read nor write the git-ignored key file. A rewrite to placeholders was not needed, because the key is only ever typed by the owner. | done |
 | **Commit guard fails closed** (`"onFailure": "block"`) | the commit guard must never fail open |
 | **Block shell `xcodebuild`** (PreToolUse) | an agent reaches for `xcodebuild` in Bash |
 | **16 pt gutter check** (PostToolUse on `*View.swift`) | a wrong gutter value slips into a view |

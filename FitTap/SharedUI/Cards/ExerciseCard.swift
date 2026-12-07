@@ -15,6 +15,10 @@ import SwiftUI
 /// `withAnimation` morphs the card in place: pills fade to text, the row's
 /// trailing button swaps, "+ Add Set" fades, the rows tighten or loosen.
 ///
+/// Reading a finished workout (`isLogged`), a set that was never checked
+/// off reads as not done: its values dim and it says "Not done". An
+/// exercise with no set checked off says "Not done" under its name instead.
+///
 /// Cardio has no sets: one row with duration and an optional speed. A hold
 /// (wall sit, plank) has sets with one value each, the time held, in a
 /// single pill that reports through `onTapReps`.
@@ -34,6 +38,9 @@ struct ExerciseCard: View {
     /// In `.session`, shows "+ Add Set" too — fixing a finished workout,
     /// where a set may have been left out. `.edit` always shows it.
     var canAddSets = false
+    /// The workout is finished: in `.view`, sets never checked off read as
+    /// not done.
+    var isLogged = false
     /// A demo drives the card from outside (onboarding): its checks follow
     /// the sets and `openChoicesSetID` without haptics, and a set turning
     /// done sends the ripple a tap would.
@@ -126,7 +133,11 @@ struct ExerciseCard: View {
                 Text(exercise.name)
                     .font(FTFonts.title3Semibold)
                     .foregroundStyle(FTColors.textPrimary)
-                if let previous {
+                if isNotDoneExercise {
+                    Text("Not done")
+                        .font(FTFonts.footnoteSemibold)
+                        .foregroundStyle(FTColors.redAccent)
+                } else if let previous {
                     // "Previous 4 × 8 · 10 kg /side", with a red "Failed"
                     // when a set didn't go.
                     let failed = Text(previous.failed ? " · Failed" : "")
@@ -147,9 +158,22 @@ struct ExerciseCard: View {
         .padding(.vertical, 14)
     }
 
+    /// Reading a finished workout, this set was never checked off.
+    private func isNotDone(_ set: SetEntry) -> Bool {
+        isLogged && mode == .view && set.loggedAt == nil
+    }
+
+    /// Reading a finished workout, no set of this exercise was checked off:
+    /// the header says so, and its rows don't repeat it.
+    private var isNotDoneExercise: Bool {
+        workoutExercise.cardio == nil && !workoutExercise.sets.isEmpty && workoutExercise.sets.allSatisfy(isNotDone)
+    }
+
     private func setRow(index: Int, set: SetEntry) -> some View {
         // A logged set steps back while working out; the next one stands out.
-        let isDone = mode == .session && set.loggedAt != nil
+        // Reading a finished workout, it's the sets never done that step back.
+        let isDone = (mode == .session && set.loggedAt != nil) || isNotDone(set)
+        let notDoneLabel = isNotDone(set) && !isNotDoneExercise
         return HStack(spacing: 8) {
             Text("\(index + 1)")
                 .font(FTFonts.footnoteSemibold)
@@ -158,12 +182,12 @@ struct ExerciseCard: View {
 
             if exercise.kind == .hold {
                 let time = set.duration.map(HoldTimeFormatter.parts)
-                pill(value: time?.value ?? "—", unitLabel: time?.unit, textAlignment: .leading, isDimmed: isDone, failed: set.failed) {
+                pill(value: time?.value ?? "—", unitLabel: time?.unit, textAlignment: .leading, isDimmed: isDone, failed: set.failed, notDone: notDoneLabel) {
                     onTapReps(set.id)
                 }
                 .frame(height: rowHeight)
             } else {
-                repsAndWeight(set: set, isDone: isDone)
+                repsAndWeight(set: set, isDone: isDone, notDone: notDoneLabel)
             }
 
             switch mode {
@@ -187,7 +211,7 @@ struct ExerciseCard: View {
 
     /// Reps : weight split 1 : 1.35, as in the design. Fixed shares — a
     /// layout priority would let one pill swallow the other.
-    private func repsAndWeight(set: SetEntry, isDone: Bool) -> some View {
+    private func repsAndWeight(set: SetEntry, isDone: Bool, notDone: Bool) -> some View {
         GeometryReader { proxy in
             let repsWidth = (proxy.size.width - 8) / 2.35
             HStack(spacing: 8) {
@@ -196,7 +220,7 @@ struct ExerciseCard: View {
                 }
                 .frame(width: repsWidth)
 
-                pill(value: weightValue(set), unitLabel: weightUnitLabel, textAlignment: .trailing, isDimmed: isDone, failed: set.failed) {
+                pill(value: weightValue(set), unitLabel: weightUnitLabel, textAlignment: .trailing, isDimmed: isDone, failed: set.failed, notDone: notDone) {
                     onTapWeight(set.id)
                 }
             }
@@ -240,13 +264,15 @@ struct ExerciseCard: View {
     /// pill; viewing, the pill's fill fades away and the text slides to
     /// `textAlignment`, so the same view carries both looks and the switch
     /// animates. `isDimmed` greys the value — a set already logged.
-    /// `failed` puts a red "Failed" in front while viewing.
+    /// `failed` puts a red "Failed" in front while viewing; `notDone` a grey
+    /// "Not done".
     private func pill(
         value: String,
         unitLabel: String?,
         textAlignment: Alignment,
         isDimmed: Bool = false,
         failed: Bool = false,
+        notDone: Bool = false,
         action: @escaping () -> Void,
     ) -> some View {
         Button(action: action) {
@@ -257,6 +283,11 @@ struct ExerciseCard: View {
                     Text("Failed")
                         .font(FTFonts.bodySemibold)
                         .foregroundStyle(FTColors.redAccent)
+                        .padding(.trailing, 4)
+                } else if notDone && mode == .view {
+                    Text("Not done")
+                        .font(FTFonts.bodySemibold)
+                        .foregroundStyle(FTColors.textSecondary)
                         .padding(.trailing, 4)
                 }
                 Text(value)
@@ -424,6 +455,9 @@ private struct ExerciseCardPreviewHost: View {
                     exercise: .sample,
                     workoutExercise: $bench,
                     mode: mode,
+                    // Check sets off in Session, then View shows the rest as
+                    // not done.
+                    isLogged: true,
                     previous: PreviousLog(summary: "4 × 8 · 10 kg /side", failed: true),
                     // Stand-ins for the pickers: each tap bumps the value.
                     onTapReps: { id in

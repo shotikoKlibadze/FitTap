@@ -7,8 +7,10 @@ struct CoachAnalysisScreen: View {
     @State private var screenModel: CoachAnalysisScreenModel
     @Environment(\.navigator) private var navigator
 
-    init(exerciseID: UUID) {
-        _screenModel = State(initialValue: CoachAnalysisScreenModel(exerciseID: exerciseID))
+    /// - Parameter model: the cloud model that writes the brief; nil for
+    ///   the standard one. Only the debug model picker passes one.
+    init(exerciseID: UUID, model: CoachCloudModelChoice? = nil) {
+        _screenModel = State(initialValue: CoachAnalysisScreenModel(exerciseID: exerciseID, model: model))
     }
 
     var body: some View {
@@ -26,9 +28,10 @@ struct CoachAnalysisScreen: View {
         // Read on first show and whenever a session is saved.
         .task(id: screenModel.dataRevision) {
             screenModel.reload()
+            await screenModel.writeStory()
         }
         .appToolbar(
-            title: "Coach's brief",
+            title: screenModel.title,
             leading: AppToolbarButton(.back, action: handleBack),
         )
     }

@@ -67,3 +67,8 @@ playground.xcworkspace
 ### Claude Code
 # Personal settings overrides — shared config lives in .claude/settings.json
 .claude/settings.local.json
+
+### Secrets
+# API keys for debug builds. Copy Config/Secrets.example.xcconfig to this name
+# and put the key in it; it must never be committed.
+Config/Secrets.xcconfig

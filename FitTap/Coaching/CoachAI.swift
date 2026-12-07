@@ -66,7 +66,7 @@ final class CoachAI {
         let fixed = SuggestionWording.text(for: suggestion)
         let availability = SystemLanguageModel.default.availability
         guard let weight, case .available = availability else {
-            Self.debugPrint("FIXED TEXT for \(suggestion). Weight: \(weight ?? "missing"). Model: \(availability)")
+            Self.debugPrint("[on-device card] FIXED TEXT for \(suggestion). Weight: \(weight ?? "missing"). Model: \(availability)")
             return AsyncStream { continuation in
                 continuation.yield(fixed)
                 continuation.finish()
@@ -76,7 +76,7 @@ final class CoachAI {
         let session = warmSession ?? LanguageModelSession(instructions: SuggestionPrompt.instructions)
         warmSession = nil
         let prompt = SuggestionPrompt.prompt(for: suggestion, weight: weight)
-        Self.debugPrint("ASKING THE MODEL for \(suggestion), weight \(weight)")
+        Self.debugPrint("[on-device card] ASKING the on-device model for \(suggestion), weight \(weight)")
 
         return AsyncStream { continuation in
             let writing = Task {
@@ -89,12 +89,12 @@ final class CoachAI {
                         latest = text
                         continuation.yield(text)
                     }
-                    Self.debugPrint("MODEL WROTE: \(latest?.title ?? "nothing") | \(latest?.message ?? "")")
+                    Self.debugPrint("[on-device card] WROTE: \(latest?.title ?? "nothing") | \(latest?.message ?? "")")
                 } catch is CancellationError {
                     // The screen went away; there is nobody to show a card to.
-                    Self.debugPrint("STOPPED: the screen went away before the card was finished")
+                    Self.debugPrint("[on-device card] STOPPED: the screen went away before the card was finished")
                 } catch {
-                    Self.debugPrint("FIXED TEXT for \(suggestion). The model failed: \(error)")
+                    Self.debugPrint("[on-device card] FIXED TEXT for \(suggestion). The model failed: \(error)")
                     continuation.yield(fixed)
                 }
                 continuation.finish()
@@ -113,7 +113,7 @@ final class CoachAI {
         let fixed = NewBestWording.text(for: facts)
         let availability = SystemLanguageModel.default.availability
         guard case .available = availability else {
-            Self.debugPrint("FIXED TEXT for the new best on \(facts.exerciseName). Model: \(availability)")
+            Self.debugPrint("[on-device note] FIXED TEXT for the new best on \(facts.exerciseName). Model: \(availability)")
             return AsyncStream { continuation in
                 continuation.yield(fixed)
                 continuation.finish()
@@ -123,7 +123,7 @@ final class CoachAI {
         // briefed for suggestions.
         let session = LanguageModelSession(instructions: NewBestPrompt.instructions)
         let prompt = NewBestPrompt.prompt(for: facts)
-        Self.debugPrint("ASKING THE MODEL about the new best on \(facts.exerciseName)")
+        Self.debugPrint("[on-device note] ASKING the on-device model about the new best on \(facts.exerciseName)")
 
         return AsyncStream { continuation in
             let writing = Task {
@@ -134,11 +134,11 @@ final class CoachAI {
                         latest = note
                         continuation.yield(note)
                     }
-                    Self.debugPrint("MODEL WROTE: \(latest)")
+                    Self.debugPrint("[on-device note] WROTE: \(latest)")
                 } catch is CancellationError {
-                    Self.debugPrint("STOPPED: the screen went away before the note was finished")
+                    Self.debugPrint("[on-device note] STOPPED: the screen went away before the note was finished")
                 } catch {
-                    Self.debugPrint("FIXED TEXT for the new best on \(facts.exerciseName). The model failed: \(error)")
+                    Self.debugPrint("[on-device note] FIXED TEXT for the new best on \(facts.exerciseName). The model failed: \(error)")
                     continuation.yield(fixed)
                 }
                 continuation.finish()
@@ -151,6 +151,99 @@ final class CoachAI {
     /// model, or the fixed text and why. The card looks the same to the
     /// user either way, so this is the only way to tell a model that isn't
     /// there from one that refused. Debug builds only.
+    /// Whether a brief would be written by a cloud model right now. When
+    /// false, `brief(for:fallback:model:)` only hands back its fallback, so a
+    /// screen can skip the wait and keep its own text.
+    var writesBrief: Bool { CoachCloudModel.isAvailable }
+
+    /// Why there is no cloud model in this build, in a sentence; nil when
+    /// there is one. For debug output only.
+    var briefUnavailableNote: String? { CoachCloudModel.unavailableNote }
+
+    /// Has the cloud model analyse an exercise's progression, and hands
+    /// the text back piece by piece as it is written.
+    ///
+    /// Each value is the whole text so far. The stream never fails: with
+    /// no cloud model its only value is `fallback`, and if the model
+    /// errors or breaks off, `fallback` is the last value and replaces
+    /// what was written.
+    ///
+    /// This is the one job that never touches the on-device model. It
+    /// asks for free text, not a fixed shape, and for the deepest
+    /// reasoning the model offers, since an analysis is worth a few
+    /// seconds more.
+    ///
+    /// > Important: Nothing here stops a wrong number. The finished text
+    /// > is compared with its facts (`BriefNumberCheck`) and any number
+    /// > that wasn't given is printed, but the text is shown regardless.
+    /// > That is fine while the writing is being judged in debug builds,
+    /// > and must change before real users see it.
+    ///
+    /// - Parameter model: which cloud model writes it. The choice only
+    ///   exists while models are being compared.
+    func brief(for facts: BriefFacts, fallback: String, model: CoachCloudModelChoice) -> AsyncStream<String> {
+        let name = model.modelID
+        guard let session = CoachCloudModel.makeSession(instructions: BriefPrompt.instructions, model: model) else {
+            Self.debugPrint("[cloud brief] NOT ASKED: \(CoachCloudModel.unavailableNote ?? "no cloud model")")
+            return AsyncStream { continuation in
+                continuation.yield(fallback)
+                continuation.finish()
+            }
+        }
+        let prompt = BriefPrompt.prompt(for: facts)
+        Self.debugPrint("[cloud brief] ASKING \(name) about \(facts.exerciseName). Sent:\n\(prompt)")
+
+        return AsyncStream { continuation in
+            let writing = Task {
+                do {
+                    var latest = ""
+                    let stream = session.streamResponse(
+                        to: prompt,
+                        contextOptions: ContextOptions(reasoningLevel: .deep),
+                    )
+                    for try await snapshot in stream {
+                        guard !snapshot.content.isEmpty else { continue }
+                        if latest.isEmpty {
+                            Self.debugPrint("[cloud brief] FIRST WORDS arrived")
+                        }
+                        latest = snapshot.content
+                        continuation.yield(latest)
+                    }
+                    guard !latest.isEmpty else {
+                        Self.debugPrint("[cloud brief] SWIFT TEXT shown: the model answered with nothing")
+                        continuation.yield(fallback)
+                        continuation.finish()
+                        return
+                    }
+                    let unknown = BriefNumberCheck.unknownNumbers(in: latest, facts: prompt)
+                    Self.debugPrint("[cloud brief] \(name) WROTE:\n\(latest)")
+                    Self.debugPrint(
+                        unknown.isEmpty
+                            ? "[cloud brief] number check: every number was in the facts"
+                            : "[cloud brief] number check: NOT in the facts: \(unknown)"
+                    )
+                    #if DEBUG
+                    BriefSampleLog.save(
+                        model: name,
+                        exercise: facts.exerciseName,
+                        instructions: BriefPrompt.instructions,
+                        facts: prompt,
+                        text: latest,
+                        unknownNumbers: unknown,
+                    )
+                    #endif
+                } catch is CancellationError {
+                    Self.debugPrint("[cloud brief] STOPPED: the screen went away before it was finished")
+                } catch {
+                    Self.debugPrint("[cloud brief] SWIFT TEXT shown. \(name) failed: \(error)")
+                    continuation.yield(fallback)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in writing.cancel() }
+        }
+    }
+
     private nonisolated static func debugPrint(_ message: String) {
         #if DEBUG
         print("🟡 CoachAI: \(message)")

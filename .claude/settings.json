@@ -56,6 +56,17 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Read|Edit|Write|MultiEdit|Grep|Bash|mcp__xcode__GetTargetBuildSettings",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-secrets.sh",
+            "timeout": 5,
+            "statusMessage": "Checking for API keys"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
@@ -97,6 +108,17 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/restore-context-after-compact.sh",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-secrets.sh prompt",
+            "timeout": 5
           }
         ]
       }

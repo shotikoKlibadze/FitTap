@@ -10,9 +10,14 @@ import Foundation
 /// own copy (`WorkoutStore.plan(exercise:weight:reps:)`). Logged workouts
 /// stay as they were.
 ///
-/// For now Swift writes every word. The larger cloud model will later
-/// write the story of the exercise above the options; the options and the
-/// numbers stay Swift's.
+/// Swift writes every word first: that text is what shows without a cloud
+/// model, and what the analysis falls back to. When a cloud model is there
+/// (`CoachAI.writesBrief`), `writeStory()` has it analyse the exercise's
+/// progression, and that text takes the place of Swift's paragraphs. The
+/// headline, the options and every number in them stay Swift's either way.
+///
+/// Nothing on this screen uses the on-device model: an analysis needs the
+/// reasoning of a large one.
 @MainActor
 @Observable
 final class CoachAnalysisScreenModel {
@@ -36,11 +41,25 @@ final class CoachAnalysisScreenModel {
     @ObservationIgnored @Injected(\.statsStore) private var statsStore
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
     @ObservationIgnored @Injected(\.workoutStore) private var workoutStore
+    @ObservationIgnored @Injected(\.coachAI) private var coachAI
+    /// What `writeStory()` needs for the brief `reload()` just built: the
+    /// facts for the model and Swift's paragraphs to fall back to. Nil when
+    /// this brief keeps its Swift text ("nothing to change yet", or a next
+    /// step that is already planned).
+    @ObservationIgnored private var story: (facts: BriefFacts, fallback: [String])?
 
     @ObservationIgnored private var plans: [ProgressionOption] = []
 
-    init(exerciseID: UUID) {
+    /// The cloud model that writes the analysis.
+    private let model: CoachCloudModelChoice
+    /// "Coach's brief", or the model's name when one was picked on the way
+    /// in, so two briefs being compared can be told apart.
+    let title: String
+
+    init(exerciseID: UUID, model: CoachCloudModelChoice? = nil) {
         self.exerciseID = exerciseID
+        self.model = model ?? .standard
+        title = model?.title ?? "Coach's brief"
     }
 
     /// Changes whenever a session is saved; the screen reloads on it.
@@ -80,6 +99,7 @@ final class CoachAnalysisScreenModel {
             options = []
             plans = []
             selected = nil
+            story = nil
             return
         }
         plans = ProgressionOptions.options(for: history, suggestion: suggestion)
@@ -104,17 +124,45 @@ final class CoachAnalysisScreenModel {
             adopted = plans.first { $0.weight == plannedAhead.weight && $0.reps == plannedAhead.reps }?.kind
             selected = adopted ?? recommended
             adoptedNote = nil
+            story = nil
             return
         }
 
         headline = headline(for: suggestion, fallback: text.title)
-        paragraphs = [text.message] + lastTime
-        if !plans.isEmpty {
-            paragraphs.append("Pick how to get there:")
-        }
+        let swiftParagraphs = [text.message] + lastTime
+        show(swiftParagraphs)
+        story = (
+            facts: BriefFacts(exerciseName: exerciseName, loadNote: loadNote, history: history),
+            fallback: swiftParagraphs,
+        )
         adopted = nil
         if selected == nil || !plans.contains(where: { $0.kind == selected }) {
             selected = plans.isEmpty ? nil : recommended
+        }
+    }
+
+    /// Has the cloud model analyse the exercise for the brief `reload()`
+    /// built, showing the text as it grows. Returns at once when there is
+    /// no cloud model or this brief keeps its Swift text, and says which in
+    /// the debug console.
+    ///
+    /// Swift's paragraphs are cleared first, so the reader doesn't start
+    /// on one text and have it replaced a second later. The headline stays.
+    /// If the model fails, Swift's paragraphs come back.
+    func writeStory() async {
+        guard let story else {
+            debugPrint("not asking the cloud model: this brief keeps its Swift text (nothing to suggest, or the next step is already planned)")
+            return
+        }
+        guard coachAI.writesBrief else {
+            debugPrint("not asking the cloud model: \(coachAI.briefUnavailableNote ?? "none available")")
+            return
+        }
+        show([])
+        let fallback = story.fallback.joined(separator: "\n\n")
+        for await text in coachAI.brief(for: story.facts, fallback: fallback, model: model) {
+            // One paragraph per line the model wrote; blank lines dropped.
+            show(text.split(whereSeparator: \.isNewline).map(String.init).filter { !$0.isEmpty })
         }
     }
 
@@ -136,6 +184,31 @@ final class CoachAnalysisScreenModel {
     }
 
     // MARK: - Wording
+
+    /// Puts the text under the headline on screen, with the line that
+    /// leads into the option cards after it when there are any. That line
+    /// is always Swift's.
+    private func show(_ text: [String]) {
+        paragraphs = text + (plans.isEmpty ? [] : ["Pick how to get there:"])
+    }
+
+    /// Says in the Xcode console why the cloud model was or wasn't asked.
+    /// Debug builds only.
+    private func debugPrint(_ message: String) {
+        #if DEBUG
+        print("🟡 CoachAnalysis: \(message)")
+        #endif
+    }
+
+    /// How this exercise's weights are meant, for the model.
+    private var loadNote: String? {
+        if exercise?.kind == .bodyweight { return "added on top of bodyweight" }
+        return switch exercise?.loadMode {
+        case .perSide: "per side"
+        case .perHand: "per hand"
+        case .machineStack, .total, nil: nil
+        }
+    }
 
     private func headline(for suggestion: Suggestion, fallback: String) -> String {
         switch suggestion {

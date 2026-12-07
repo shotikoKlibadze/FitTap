@@ -10,6 +10,7 @@
 		090334A03061116100BE2F9D /* NavigatorUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0903349F3061116100BE2F9D /* NavigatorUI */; };
 		090334A3306112F700BE2F9D /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 090334A2306112F700BE2F9D /* FactoryKit */; };
 		0903350C3061200000BE2F9D /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 0903350B3061200000BE2F9D /* DesignSystem */; };
+		09513B1630C5FCC900826F48 /* ClaudeForFoundationModels in Frameworks */ = {isa = PBXBuildFile; productRef = 09513B1530C5FCC900826F48 /* ClaudeForFoundationModels */; };
 		099E8A2030AF30EC00A9C4EF /* FitTap Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		099E8A4030AF500000A9C4EF /* DesignFonts in Frameworks */ = {isa = PBXBuildFile; productRef = 099E8A4130AF500000A9C4EF /* DesignFonts */; };
 /* End PBXBuildFile section */
@@ -40,9 +41,17 @@
 		095A31CC30B752E500389651 /* FitTap-Watch-App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "FitTap-Watch-App-Info.plist"; sourceTree = "<group>"; };
 		099E8A1630AF30EB00A9C4EF /* FitTap Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FitTap Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		09C2B55B305DC8A90037C62D /* FitTap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitTap.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		09D0C0F130C7000000C0F1A1 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Config/Debug.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		09513B0430C585CF00826F48 /* Exceptions for "FitTap" folder in "FitTap" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 09C2B55A305DC8A90037C62D /* FitTap */;
+		};
 		099E8A4230AF500000A9C4EF /* Exceptions for "FitTap" folder in "FitTap Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -72,6 +81,7 @@
 		09C2B55D305DC8A90037C62D /* FitTap */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				09513B0430C585CF00826F48 /* Exceptions for "FitTap" folder in "FitTap" target */,
 				099E8A4230AF500000A9C4EF /* Exceptions for "FitTap" folder in "FitTap Watch App" target */,
 			);
 			path = FitTap;
@@ -90,6 +100,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				090334A3306112F700BE2F9D /* FactoryKit in Frameworks */,
+				09513B1630C5FCC900826F48 /* ClaudeForFoundationModels in Frameworks */,
 				0903350C3061200000BE2F9D /* DesignSystem in Frameworks */,
 				090334A03061116100BE2F9D /* NavigatorUI in Frameworks */,
 			);
@@ -97,12 +108,21 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		09513B1430C5FCC900826F48 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		09C2B552305DC8A90037C62D = {
 			isa = PBXGroup;
 			children = (
+				09D0C0F130C7000000C0F1A1 /* Debug.xcconfig */,
 				095A31CC30B752E500389651 /* FitTap-Watch-App-Info.plist */,
 				09C2B55D305DC8A90037C62D /* FitTap */,
 				099E8A1730AF30EB00A9C4EF /* FitTap Watch App */,
+				09513B1430C5FCC900826F48 /* Frameworks */,
 				09C2B55C305DC8A90037C62D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -162,6 +182,7 @@
 				0903349F3061116100BE2F9D /* NavigatorUI */,
 				090334A2306112F700BE2F9D /* FactoryKit */,
 				0903350B3061200000BE2F9D /* DesignSystem */,
+				09513B1530C5FCC900826F48 /* ClaudeForFoundationModels */,
 			);
 			productName = FitTap;
 			productReference = 09C2B55B305DC8A90037C62D /* FitTap.app */;
@@ -198,6 +219,7 @@
 				0903349E3061116100BE2F9D /* XCRemoteSwiftPackageReference "Navigator" */,
 				090334A1306112F700BE2F9D /* XCRemoteSwiftPackageReference "Factory" */,
 				0903350A3061200000BE2F9D /* XCLocalSwiftPackageReference "Packages/DesignSystem" */,
+				09513B0230C5834E00826F48 /* XCRemoteSwiftPackageReference "ClaudeForFoundationModels" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 09C2B55C305DC8A90037C62D /* Products */;
@@ -444,6 +466,7 @@
 		};
 		09C2B567305DC8AA0037C62D /* Debug configuration for PBXNativeTarget "FitTap" */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 09D0C0F130C7000000C0F1A1 /* Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = FitTapIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -453,6 +476,7 @@
 				DEVELOPMENT_TEAM = XZ3GM4S56F;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FitTap/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitTap reads your heart rate and active calories to show them during and after your workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitTap saves your workouts to Health so they count toward your Activity rings.";
@@ -490,6 +514,7 @@
 				DEVELOPMENT_TEAM = XZ3GM4S56F;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FitTap/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = FitTap;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FitTap reads your heart rate and active calories to show them during and after your workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FitTap saves your workouts to Health so they count toward your Activity rings.";
@@ -569,6 +594,14 @@
 				minimumVersion = 3.4.0;
 			};
 		};
+		09513B0230C5834E00826F48 /* XCRemoteSwiftPackageReference "ClaudeForFoundationModels" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/anthropics/ClaudeForFoundationModels";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.2.3;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -586,6 +619,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 0903350A3061200000BE2F9D /* XCLocalSwiftPackageReference "Packages/DesignSystem" */;
 			productName = DesignSystem;
+		};
+		09513B1530C5FCC900826F48 /* ClaudeForFoundationModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 09513B0230C5834E00826F48 /* XCRemoteSwiftPackageReference "ClaudeForFoundationModels" */;
+			productName = ClaudeForFoundationModels;
 		};
 		099E8A4130AF500000A9C4EF /* DesignFonts */ = {
 			isa = XCSwiftPackageProductDependency;

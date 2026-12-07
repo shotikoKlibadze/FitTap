@@ -1,0 +1,17 @@
+// Build settings for the FitTap target's Debug configuration only.
+//
+// Its one job is to pull in the developer's own secrets file, when there is
+// one. The "?" makes the include optional, so the project still builds on a
+// machine that has no Secrets.xcconfig: the settings are then empty and the
+// app behaves as if no key had been given.
+//
+// Never attach this file, or Secrets.xcconfig, to the Release configuration:
+// what is set here ends up readable inside the built app.
+
+#include? "Secrets.xcconfig"
+
+// Lets the app tell, at run time, whether this file was applied to the build
+// it is running. It carries no secret. The app reads it through the
+// DebugConfigProbe entry in Info.plist and uses it only to explain, in the
+// debug console, why a key is missing.
+FITTAP_DEBUG_CONFIG = attached

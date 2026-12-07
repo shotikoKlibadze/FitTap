@@ -98,9 +98,15 @@ final class ExerciseProgressScreenModel {
         }
     }
 
-    /// The suggestion card opens the coach's deeper analysis.
+    /// The suggestion card opens the coach's deeper analysis. In debug
+    /// builds it stops at the model picker first, so the same exercise can
+    /// be analysed by each cloud model in turn.
     func didTapSuggestion() {
+        #if DEBUG
+        destination = .coachModelPicker(exerciseID: exerciseID)
+        #else
         destination = .coachAnalysis(exerciseID: exerciseID)
+        #endif
     }
 
     // MARK: - Mapping

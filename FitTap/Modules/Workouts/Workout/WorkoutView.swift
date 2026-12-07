@@ -358,6 +358,7 @@ struct WorkoutView: View {
                     workoutExercise: exerciseBinding,
                     mode: editsLog ? .session : (isEditing ? .edit : .view),
                     canAddSets: editsLog,
+                    isLogged: isLoggedWorkout,
                     onTapReps: { setID in onTapReps(workoutExercise.id, setID) },
                     onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                     onTapDuration: { onTapDuration(workoutExercise.id) },
