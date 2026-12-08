@@ -3,13 +3,11 @@ import Foundation
 /// One option card on the coach's brief, ready to draw: "A · Load jump ·
 /// 27.5 kg × 6", what it means, why pick it, and its tags.
 ///
-/// A card comes from one of two places. Swift's own options carry a
-/// `kind`, which makes them selectable and adoptable. The cloud model's
-/// choices have none: they are shown to be read, and can't be adopted
-/// yet, because nothing has checked their numbers.
+/// A card comes from one of two places: Swift's own options, or the
+/// choices the cloud model wrote. Both are picked the same way. `weight`
+/// and `reps` are what adopting the card would plan; a card without them
+/// can be read and picked but not adopted.
 struct CoachOptionItem: Identifiable, Hashable {
-    /// Which of Swift's options this is; nil for a choice the model wrote.
-    let kind: ProgressionOptionKind?
     /// "A", "B", "C".
     let letter: String
     let accent: CoachOptionAccent
@@ -22,6 +20,9 @@ struct CoachOptionItem: Identifiable, Hashable {
     /// Why someone would pick it.
     let detail: String
     let tags: [CoachOptionTag]
+    /// As entered for the exercise (per side, per hand…), in kg.
+    let weight: Double?
+    let reps: Int?
 
     var id: String { letter }
 }
@@ -30,7 +31,6 @@ struct CoachOptionItem: Identifiable, Hashable {
 extension CoachOptionItem {
     static let samples: [CoachOptionItem] = [
         CoachOptionItem(
-            kind: .loadJump,
             letter: "A",
             accent: .strength,
             title: "Load jump",
@@ -38,9 +38,10 @@ extension CoachOptionItem {
             subtitle: "Add weight, let reps drop",
             detail: "The biggest strength step. Reps build back to 8 over the next few weeks.",
             tags: [CoachOptionTag(title: "Recommended", style: .recommended), CoachOptionTag(title: "Best for strength", style: .strength)],
+            weight: 27.5,
+            reps: 6,
         ),
         CoachOptionItem(
-            kind: .holdReps,
             letter: "B",
             accent: .risky,
             title: "Hold reps",
@@ -48,9 +49,10 @@ extension CoachOptionItem {
             subtitle: "Add weight, keep your reps",
             detail: "The fastest progress when it works, and the most likely to end in missed sets. Only on a fresh day.",
             tags: [CoachOptionTag(title: "Aggressive", style: .risky)],
+            weight: 27.5,
+            reps: 8,
         ),
         CoachOptionItem(
-            kind: .repClimb,
             letter: "C",
             accent: .muscle,
             title: "Rep climb",
@@ -58,23 +60,25 @@ extension CoachOptionItem {
             subtitle: "Keep weight, add reps",
             detail: "Easiest on joints and recovery. Add weight once you reach 10 clean reps.",
             tags: [CoachOptionTag(title: "Best for muscle", style: .muscle)],
+            weight: 25,
+            reps: 9,
         ),
     ]
 
-    /// Choices as the cloud model writes them: no kind, no subtitle.
+    /// Choices as the cloud model writes them: no subtitle.
     static let modelSamples: [CoachOptionItem] = [
         CoachOptionItem(
-            kind: nil,
             letter: "A",
-            accent: .muscle,
+            accent: .strength,
             title: "Repeat the weight",
             target: "21.25 kg × 4 sets of 8",
             subtitle: nil,
             detail: "It felt hard last time, and a second clean session will show the weight is yours.",
             tags: [CoachOptionTag(title: "Recommended", style: .recommended), CoachOptionTag(title: "Safest", style: .muscle)],
+            weight: 21.25,
+            reps: 8,
         ),
         CoachOptionItem(
-            kind: nil,
             letter: "B",
             accent: .risky,
             title: "Step up",
@@ -82,16 +86,19 @@ extension CoachOptionItem {
             subtitle: nil,
             detail: "Every set was finished, though expect the effort to rise and possibly some missed sets.",
             tags: [CoachOptionTag(title: "Aggressive", style: .risky)],
+            weight: 22.5,
+            reps: 8,
         ),
         CoachOptionItem(
-            kind: nil,
             letter: "C",
-            accent: .strength,
+            accent: .muscle,
             title: "Drop back",
             target: "20 kg × 4 sets of 8",
             subtitle: nil,
             detail: "A weight that felt medium, to rebuild clean sets before coming back.",
             tags: [],
+            weight: 20,
+            reps: 8,
         ),
     ]
 }

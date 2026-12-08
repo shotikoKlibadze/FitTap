@@ -4,9 +4,9 @@ import Foundation
 ///
 /// The answer is kept short and always in the same shape (`BriefCopy`), so
 /// the same exercise can be given to several models and their answers
-/// compared part for part: a three-sentence analysis, then three choices
-/// for what to do next, the recommended one first, each with a name, a
-/// target, a reason and tags.
+/// compared part for part: a three-sentence analysis, then one choice for
+/// each of three slots (recommended, harder, alternative), each with a
+/// name, a target, a reason and tags.
 ///
 /// The first sentence always says how far the load has come and over how
 /// long ("from 20 kg to 27.5 kg per side over 7 weeks"), because that is
@@ -52,10 +52,20 @@ enum BriefPrompt {
           Sentences 2 and 3: what the sets, the reps or times, the missed or failed sets and the effort ratings show: \
         what went through, what didn't, and how hard it feels now. For a weighted lift take this from the \
         "At each weight" lines.
-        - choices: exactly 3 choices for the next sessions, the one you recommend first. For each:
+        - Three choices for the next sessions, one for each slot:
+          recommended: what you would do. It may be repeating the same weight and reps, stepping up, or adding a rep.
+          harder: a harder option than the recommended one: more weight, or the same weight for more reps. \
+        When you recommend waiting, this is stepping up now; when you recommend a step, this is a bigger one.
+          alternative: a different option that is not harder than the harder one. When it is going well \
+        (sets finished, effort easy or medium), give a sideways way to progress, such as adding a rep instead of weight. \
+        Suggest dropping to a lighter weight only when it is going badly: missed or failed sets in the last \
+        two sessions, or both of them felt hard.
+          For each of the three:
           title: two to four words naming the move, such as "Repeat the weight", "Step up" or "Drop back".
           target: exactly what to do, as short as possible: "21.25 kg × 4 sets of 8", "4 sets of 9 reps", \
         "3 holds of 60 seconds".
+          weight: the same weight as in the target, as a number of kg; 0 when the choice uses no weight.
+          reps: the same reps per set as in the target, as a whole number; 0 when the choice is measured in time.
           reason: one sentence saying why.
           tags: zero, one or two that truly fit: bestForStrength, bestForMuscle, aggressive (the fastest step, \
         most likely to end in missed sets), safest (the step least likely to go wrong). \

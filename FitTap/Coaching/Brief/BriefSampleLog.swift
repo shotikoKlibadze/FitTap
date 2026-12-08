@@ -20,11 +20,12 @@ enum BriefSampleLog {
         let facts: String
         let text: String
         let unknownNumbers: [String]
+        let slotProblems: [String]
     }
 
     /// Saves one brief. A failure to save is only printed: losing a sample
     /// must never get in the way of showing the brief.
-    static func save(model: String, exercise: String, instructions: String, facts: String, text: String, unknownNumbers: [String]) {
+    static func save(model: String, exercise: String, instructions: String, facts: String, text: String, unknownNumbers: [String], slotProblems: [String]) {
         let sample = Sample(
             date: .now,
             model: model,
@@ -33,6 +34,7 @@ enum BriefSampleLog {
             facts: facts,
             text: text,
             unknownNumbers: unknownNumbers,
+            slotProblems: slotProblems,
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

@@ -176,9 +176,10 @@ final class CoachAI {
     /// is worth a few seconds more.
     ///
     /// > Important: The model chooses the three choices and their numbers
-    /// > itself, and nothing here checks them. The finished text is
-    /// > compared with its facts (`BriefNumberCheck`) and any number that
-    /// > wasn't given is printed, but the brief is shown regardless. That
+    /// > itself. The finished brief is checked twice, for numbers that
+    /// > weren't in its facts (`BriefNumberCheck`) and for a choice in the
+    /// > wrong slot (`BriefSlotCheck`), but both only print what they find:
+    /// > the brief is shown regardless. That
     /// > is fine while models are being compared in debug builds, and must
     /// > change before real users act on it.
     ///
@@ -224,6 +225,12 @@ final class CoachAI {
                             ? "[cloud brief] number check: every number was in the facts"
                             : "[cloud brief] number check: NOT in the facts: \(unknown)"
                     )
+                    let slotProblems = BriefSlotCheck.problems(in: latest, history: facts.history)
+                    Self.debugPrint(
+                        slotProblems.isEmpty
+                            ? "[cloud brief] slot check: each slot holds the right kind of choice"
+                            : "[cloud brief] slot check: BROKEN: " + slotProblems.joined(separator: "; ")
+                    )
                     #if DEBUG
                     BriefSampleLog.save(
                         model: name,
@@ -232,6 +239,7 @@ final class CoachAI {
                         facts: prompt,
                         text: text,
                         unknownNumbers: unknown,
+                        slotProblems: slotProblems,
                     )
                     #endif
                     continuation.finish()
@@ -249,26 +257,34 @@ final class CoachAI {
 
     /// Turns what the model has filled in so far into a `Brief`. A choice
     /// shows as soon as it has a title; whatever it is still missing is
-    /// left empty. Only the first three choices are kept.
+    /// left empty.
     private nonisolated static func brief(from copy: BriefCopy.PartiallyGenerated) -> Brief {
-        let choices = (copy.choices ?? []).compactMap { choice -> BriefChoice? in
-            guard let title = choice.title, !title.isEmpty else { return nil }
+        let slots: [(BriefSlot, BriefCopy.Choice.PartiallyGenerated?)] = [
+            (.recommended, copy.recommended),
+            (.harder, copy.harder),
+            (.alternative, copy.alternative),
+        ]
+        let choices = slots.compactMap { slot, choice -> BriefChoice? in
+            guard let choice, let title = choice.title, !title.isEmpty else { return nil }
             return BriefChoice(
+                slot: slot,
                 title: title,
                 target: choice.target ?? "",
+                weight: choice.weight.flatMap { $0 > 0 ? $0 : nil },
+                reps: choice.reps.flatMap { $0 > 0 ? $0 : nil },
                 reason: choice.reason ?? "",
                 tags: choice.tags ?? [],
             )
         }
-        return Brief(analysis: copy.analysis ?? "", choices: Array(choices.prefix(3)))
+        return Brief(analysis: copy.analysis ?? "", choices: choices)
     }
 
     /// The brief as plain text, for the debug console, the number check and
     /// the saved samples.
     private nonisolated static func text(of brief: Brief) -> String {
-        let choices = brief.choices.enumerated().map { index, choice in
+        let choices = brief.choices.map { choice in
             let tags = choice.tags.isEmpty ? "" : " [\(choice.tags.map { "\($0)" }.joined(separator: ", "))]"
-            return "\(index + 1). \(choice.title) · \(choice.target)\(tags)\n   \(choice.reason)"
+            return "\(choice.slot): \(choice.title) · \(choice.target)\(tags)\n   \(choice.reason)"
         }
         return ([brief.analysis, ""] + choices).joined(separator: "\n")
     }

@@ -1,13 +1,13 @@
 import DesignSystem
 import SwiftUI
 
-/// One exercise's progression: a gold Coach Analysis button when the coach
-/// has something to say (it opens the coach's brief), a chart of its recent
+/// One exercise's progression: a gold Coach button once there are enough
+/// sessions to analyse (it opens the coach's brief), a chart of its recent
 /// sessions with its personal best under it, then "Recent Sessions": one
 /// small card per session, newest first, six at a time. The exercise's
 /// name is the toolbar title.
 struct ExerciseProgressView: View {
-    /// Whether the Coach Analysis button shows.
+    /// Whether the Coach button shows.
     let showsCoachAnalysis: Bool
     let personalBest: PersonalBestItem?
     /// The newest sessions as chart bars, oldest first.
@@ -19,7 +19,7 @@ struct ExerciseProgressView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 if showsCoachAnalysis {
-                    AIPillButton(title: "Coach Analysis", action: onTapCoachAnalysis)
+                    AIButton(title: "Coach", action: onTapCoachAnalysis)
                         .padding(.bottom, 4)
                 }
                 if !chartBars.isEmpty {
@@ -42,7 +42,7 @@ struct ExerciseProgressView: View {
 
 #if DEBUG
 private struct ExerciseProgressViewPreviewHost: View {
-    /// Tap the Coach Analysis button to hide it; tap the toggle under the
+    /// Tap the Coach button to hide it; tap the toggle under the
     /// content to bring it back.
     @State private var showsCoachAnalysis = true
 

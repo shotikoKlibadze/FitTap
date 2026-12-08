@@ -10,7 +10,7 @@ import Foundation
 final class ExerciseProgressScreenModel {
     let exerciseID: UUID
 
-    /// Whether the Coach Analysis button shows: true for any exercise,
+    /// Whether the Coach button shows: true for any exercise,
     /// weighted, bodyweight or hold, once it has enough logged sessions
     /// for an analysis to say something (`CoachEngine.minimumSessions`).
     /// It doesn't wait for the rules: they only cover weighted lifts, and
@@ -52,15 +52,14 @@ final class ExerciseProgressScreenModel {
         showsCoachAnalysis = logs.count >= CoachEngine.minimumSessions
     }
 
-    /// The Coach Analysis button opens the coach's brief. In debug builds
-    /// it stops at the model picker first, so the same exercise can be
-    /// analysed by each cloud model in turn.
+    /// The Coach button opens the coach's brief, written by the standard
+    /// cloud model (`CoachCloudModelChoice.standard`).
+    ///
+    /// The debug model picker is still in the project and still reachable
+    /// as a destination (`.coachModelPicker`); it just isn't on the way
+    /// any more. Point this at it again to compare models.
     func didTapCoachAnalysis() {
-        #if DEBUG
-        destination = .coachModelPicker(exerciseID: exerciseID)
-        #else
         destination = .coachAnalysis(exerciseID: exerciseID)
-        #endif
     }
 
     // MARK: - Mapping

@@ -25,6 +25,8 @@ struct CoachAnalysisScreen: View {
             adoptCaption: screenModel.adoptCaption,
             onSelect: screenModel.didSelect,
             onTapAdopt: screenModel.didTapAdopt,
+            // Nothing to undo: leaving is all "as is" takes.
+            onTapLeaveAsIs: handleBack,
         )
         // Read on first show and whenever a session is saved.
         .task(id: screenModel.dataRevision) {

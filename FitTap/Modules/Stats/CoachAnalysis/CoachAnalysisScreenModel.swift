@@ -1,22 +1,32 @@
 import FactoryKit
 import Foundation
 
-/// The coach's brief on one exercise, opened from the suggestion on its
-/// progress screen: what the coach suggests and, when it's time to move
-/// forward, three ways to do it (`ProgressionOptions`).
+/// The coach's brief on one exercise, opened from its progress screen: an
+/// analysis of how it's going and three ways forward to pick from.
 ///
-/// Adopting an option plans every set of the exercise at its weight and
+/// Adopting a card plans every set of the exercise at its weight and
 /// reps in every workout that has it, and on planned days that keep their
 /// own copy (`WorkoutStore.plan(exercise:weight:reps:)`). Logged workouts
 /// stay as they were.
 ///
-/// Swift writes every word first: that brief is what shows without a
-/// cloud model, and what the screen goes back to if the model fails. When
-/// a cloud model is there (`CoachAI.writesBrief`), `writeStory()` has it
-/// write the brief instead: "Pick your path", its analysis, and its own
-/// three choices as cards. Those cards can only be read. Swift's options
-/// and their Adopt button belong to the Swift brief and don't show with
-/// the model's.
+/// The button under the cards follows the picked card. If the card is
+/// what the user did last time, there is nothing to adopt: the button
+/// reads "Leave as is" and goes back. If the card is a change, the button
+/// reads "Adopt …" and a separate "Leave as is" appears under it as the
+/// way out.
+///
+/// Swift writes a brief first, with its own options: that is what shows
+/// without a cloud model, and what the screen goes back to if the model
+/// fails. When a cloud model is there (`CoachAI.writesBrief`),
+/// `writeStory()` has it write the brief instead: "Pick your path", its
+/// analysis, and its own three choices as cards.
+///
+/// > Important: The model's choices carry weights and reps it chose
+/// > itself, and adopting one writes them into the user's workouts
+/// > unchecked. That is accepted while models are being compared in debug
+/// > builds. Only weighted lifts can be adopted so far: the plan a
+/// > workout stores is a weight and reps, which doesn't fit a hold, and
+/// > hasn't been tried for bodyweight exercises.
 ///
 /// Nothing on this screen uses the on-device model: an analysis needs the
 /// reasoning of a large one.
@@ -31,18 +41,24 @@ final class CoachAnalysisScreenModel {
     private(set) var paragraphs: [String] = []
     /// Empty when the suggestion doesn't move the exercise forward.
     private(set) var options: [CoachOptionItem] = []
-    /// The Adopt button belongs to Swift's own options; the model's
-    /// choices have no kind and can't be adopted.
-    var showsAdopt: Bool { options.contains { $0.kind != nil } }
+    /// Adopt and "Leave as is" show once there are cards to pick from.
+    var showsAdopt: Bool { !options.isEmpty }
 
-    /// The option the Adopt button will plan; the coach's pick to begin with.
-    var selected: ProgressionOptionKind?
+    /// The id of the card the Adopt button will plan; the coach's pick to
+    /// begin with.
+    private(set) var selected: String?
     /// What the last Adopt did, in a sentence; nil before it, and again once
-    /// another option is picked.
+    /// another card is picked.
     private(set) var adoptedNote: String?
-    /// The option the workouts are planned at now: adopted here, or found
-    /// in the plan on load. Nil when none of the three is.
-    private(set) var adopted: ProgressionOptionKind?
+    /// What the user does now, "as is": the weight and reps of the latest
+    /// session, or of the card adopted here since. A card matching it is
+    /// no change, so it has nothing to adopt.
+    ///
+    /// It is the latest session and not the workout's stored plan, because
+    /// that is what the user means by "what I do now": a workout can still
+    /// say 20 kg after a session done at 21.25 kg. Only when the latest
+    /// session has no single weight does the stored plan stand in.
+    private var current: (weight: Double, reps: Int)?
 
     @ObservationIgnored @Injected(\.statsStore) private var statsStore
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
@@ -70,22 +86,47 @@ final class CoachAnalysisScreenModel {
     /// Changes whenever a session is saved; the screen reloads on it.
     var dataRevision: Int { statsStore.revision }
 
-    /// Adopt is live once an option is picked and it isn't the one just
-    /// adopted.
+    private var selectedOption: CoachOptionItem? {
+        options.first { $0.id == selected }
+    }
+
+    /// True when the picked card is a change that can be planned: it has
+    /// numbers, the exercise is one whose plan can be changed, and the card
+    /// isn't what the user does already. The button then adopts; otherwise
+    /// it leaves things as they are.
     var canAdopt: Bool {
-        selected != nil && selected != adopted
+        guard let option = selectedOption, canPlan, let weight = option.weight, let reps = option.reps else { return false }
+        return !isCurrent(weight: weight, reps: reps)
     }
 
-    /// "Adopt Load jump", or "Planned" when the picked option is the plan.
+    /// "Adopt Step up", or "Leave as is" when there is nothing to adopt.
     var adoptTitle: String {
-        guard canAdopt else { return adopted == nil ? "Adopt" : "Planned" }
-        let title = options.first { $0.kind == selected }?.title ?? ""
-        return "Adopt \(title)"
+        guard canAdopt, let option = selectedOption else { return "Leave as is" }
+        return "Adopt \(option.title)"
     }
 
-    /// Under the button: what adopting changes, or what it just did.
+    /// Under the button: what adopting changes, what it just did, or why
+    /// there is nothing to adopt.
     var adoptCaption: String {
-        adoptedNote ?? "Changes \(exerciseName) in every workout that has it. Logged workouts stay as they were."
+        if let adoptedNote { return adoptedNote }
+        guard canPlan else { return "Adopting isn't available for this kind of exercise yet." }
+        guard let option = selectedOption, let weight = option.weight, let reps = option.reps else {
+            return "This choice has no weight and reps to plan."
+        }
+        if isCurrent(weight: weight, reps: reps) {
+            return "That's what you do now, so there's nothing to change."
+        }
+        return "Changes \(exerciseName) in every workout that has it. Logged workouts stay as they were."
+    }
+
+    /// Only a weighted lift's plan is a weight and reps.
+    private var canPlan: Bool {
+        exercise?.kind == .weightlifting
+    }
+
+    private func isCurrent(weight: Double, reps: Int) -> Bool {
+        guard let current else { return false }
+        return current.weight == weight && current.reps == reps
     }
 
     private var exercise: Exercise? {
@@ -98,6 +139,7 @@ final class CoachAnalysisScreenModel {
 
     func reload() {
         let history = statsStore.history(ofExercise: exerciseID)
+        current = currentPlan(latest: history.first)
         guard let suggestion = CoachEngine().suggestion(for: history) else {
             // The rules have nothing to say: too few sessions, or a kind of
             // exercise they don't cover (bodyweight, holds, mixed weights).
@@ -105,6 +147,7 @@ final class CoachAnalysisScreenModel {
             options = []
             plans = []
             selected = nil
+            adoptedNote = nil
             headline = "How it's going"
             let swiftParagraphs = ["Keep logging \(exerciseName). The coach speaks up once there's a clear next step."]
             show(swiftParagraphs)
@@ -130,8 +173,8 @@ final class CoachAnalysisScreenModel {
             paragraphs = ["\(exerciseName) is already planned at \(load(plannedAhead.weight)) × \(plannedAhead.reps) in \(plannedAhead.workoutName). Go get it; the coach looks again once it's logged."]
                 + lastTime
                 + ["Want a different step? Pick it and adopt it:"]
-            adopted = plans.first { $0.weight == plannedAhead.weight && $0.reps == plannedAhead.reps }?.kind
-            selected = adopted ?? recommended
+            let planned = options.first { $0.weight == plannedAhead.weight && $0.reps == plannedAhead.reps }
+            selected = planned?.id ?? id(of: recommended)
             adoptedNote = nil
             story = nil
             return
@@ -141,9 +184,8 @@ final class CoachAnalysisScreenModel {
         let swiftParagraphs = [text.message] + lastTime
         show(swiftParagraphs)
         story = facts(for: history)
-        adopted = nil
-        if selected == nil || !plans.contains(where: { $0.kind == selected }) {
-            selected = plans.isEmpty ? nil : recommended
+        if selectedOption == nil {
+            selected = plans.isEmpty ? nil : id(of: recommended)
         }
     }
 
@@ -168,31 +210,60 @@ final class CoachAnalysisScreenModel {
         paragraphs = []
         options = []
         selected = nil
+        adoptedNote = nil
         do {
             for try await brief in coachAI.brief(for: story, model: model) {
                 paragraphs = [brief.analysis]
-                options = brief.choices.enumerated().map { index, choice in item(for: choice, at: index) }
+                options = brief.choices.map { item(for: $0) }
+                // The model's pick comes first; start on it.
+                if selected == nil {
+                    selected = options.first?.id
+                }
             }
         } catch {
             reload()
         }
     }
 
-    func didSelect(_ kind: ProgressionOptionKind) {
-        selected = kind
-        if kind != adopted {
-            adoptedNote = nil
-        }
+    func didSelect(_ id: String) {
+        guard id != selected else { return }
+        selected = id
+        adoptedNote = nil
     }
 
-    /// Plans the picked option into every workout with this exercise.
+    /// Plans the picked card into every workout with this exercise. From
+    /// then on that card is what the exercise is planned at, so Adopt goes
+    /// quiet until another is picked.
     func didTapAdopt() {
-        guard canAdopt, let plan = plans.first(where: { $0.kind == selected }) else { return }
-        let names = workoutStore.plan(exercise: exerciseID, weight: plan.weight, reps: plan.reps)
-        adopted = plan.kind
+        guard canAdopt, let option = selectedOption, let weight = option.weight, let reps = option.reps else { return }
+        let names = workoutStore.plan(exercise: exerciseID, weight: weight, reps: reps)
+        current = (weight, reps)
         adoptedNote = names.isEmpty
             ? "No workout has \(exerciseName) right now, so nothing changed."
-            : "\(exerciseName) is now \(target(of: plan)) in \(names.formatted(.list(type: .and)))."
+            : "\(exerciseName) is now \(load(weight)) × \(reps) in \(names.formatted(.list(type: .and)))."
+    }
+
+    /// What the user does now: the latest session's weight and reps. When
+    /// that session had no single weight, the workouts' stored plan stands
+    /// in, as long as every workout that plans the exercise agrees.
+    private func currentPlan(latest: ExerciseSessionLog?) -> (weight: Double, reps: Int)? {
+        if let latest, let weight = latest.straightWeight {
+            return (weight, latest.targetReps)
+        }
+        let planned = workoutStore.plans(ofExercise: exerciseID)
+        guard let first = planned.first, planned.allSatisfy({ $0.weight == first.weight && $0.reps == first.reps }) else {
+            return nil
+        }
+        return (first.weight, first.reps)
+    }
+
+    /// The card id of one of Swift's options: A, B, C in their fixed order.
+    private func id(of kind: ProgressionOptionKind) -> String {
+        switch kind {
+        case .loadJump: "A"
+        case .holdReps: "B"
+        case .repClimb: "C"
+        }
     }
 
     // MARK: - Wording
@@ -251,24 +322,23 @@ final class CoachAnalysisScreenModel {
         return "Last time: \(load(weight)), \(log.sets.count) × \(log.targetReps), \(outcome)."
     }
 
-    /// One of the model's choices as a card. The letter comes from its
-    /// place, and so does "Recommended": the model puts its pick first.
-    /// The card's colour follows what the choice is tagged as.
-    private func item(for choice: BriefChoice, at index: Int) -> CoachOptionItem {
+    /// One of the model's choices as a card. Its slot decides its letter
+    /// and colour, the same on every brief: A and gold for the recommended
+    /// choice, B and red for the harder one, C and green for the
+    /// alternative. "Recommended" is added here; the other tags are the
+    /// model's.
+    private func item(for choice: BriefChoice) -> CoachOptionItem {
         let tags = choice.tags.reduce(into: [BriefTag]()) { unique, tag in
             if !unique.contains(tag) { unique.append(tag) }
         }
-        let accent: CoachOptionAccent = if tags.contains(.aggressive) {
-            .risky
-        } else if tags.contains(.bestForMuscle) || tags.contains(.safest) {
-            .muscle
-        } else {
-            .strength
+        let (letter, accent): (String, CoachOptionAccent) = switch choice.slot {
+        case .recommended: ("A", .strength)
+        case .harder: ("B", .risky)
+        case .alternative: ("C", .muscle)
         }
-        let recommended = index == 0 ? [CoachOptionTag(title: "Recommended", style: .recommended)] : []
+        let recommended = choice.slot == .recommended ? [CoachOptionTag(title: "Recommended", style: .recommended)] : []
         return CoachOptionItem(
-            kind: nil,
-            letter: ["A", "B", "C"][min(index, 2)],
+            letter: letter,
             accent: accent,
             title: choice.title,
             target: choice.target,
@@ -282,6 +352,8 @@ final class CoachAnalysisScreenModel {
                 case .safest: CoachOptionTag(title: "Safest", style: .muscle)
                 }
             },
+            weight: choice.weight,
+            reps: choice.reps,
         )
     }
 
@@ -291,7 +363,6 @@ final class CoachAnalysisScreenModel {
         switch plan.kind {
         case .loadJump:
             return CoachOptionItem(
-                kind: plan.kind,
                 letter: "A",
                 accent: .strength,
                 title: "Load jump",
@@ -299,10 +370,11 @@ final class CoachAnalysisScreenModel {
                 subtitle: "Add weight, let reps drop",
                 detail: "The biggest strength step. Reps build back to \(plan.reps + ProgressionOptions.loadJumpRepDrop) over the next few weeks.",
                 tags: recommendedTag + [CoachOptionTag(title: "Best for strength", style: .strength)],
+                weight: plan.weight,
+                reps: plan.reps,
             )
         case .holdReps:
             return CoachOptionItem(
-                kind: plan.kind,
                 letter: "B",
                 accent: .risky,
                 title: "Hold reps",
@@ -310,11 +382,12 @@ final class CoachAnalysisScreenModel {
                 subtitle: "Add weight, keep your reps",
                 detail: "The fastest progress when it works, and the most likely to end in missed sets. Only on a fresh day.",
                 tags: recommendedTag + [CoachOptionTag(title: "Aggressive", style: .risky)],
+                weight: plan.weight,
+                reps: plan.reps,
             )
         case .repClimb:
             let goal = max(topReps ?? 0, plan.reps + 1)
             return CoachOptionItem(
-                kind: plan.kind,
                 letter: "C",
                 accent: .muscle,
                 title: "Rep climb",
@@ -322,6 +395,8 @@ final class CoachAnalysisScreenModel {
                 subtitle: "Keep weight, add reps",
                 detail: "Easiest on joints and recovery. Add weight once you reach \(goal) clean reps.",
                 tags: recommendedTag + [CoachOptionTag(title: "Best for muscle", style: .muscle)],
+                weight: plan.weight,
+                reps: plan.reps,
             )
         }
     }

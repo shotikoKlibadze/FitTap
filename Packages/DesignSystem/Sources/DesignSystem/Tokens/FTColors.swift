@@ -228,6 +228,11 @@ public enum FTColors {
             : UIColor(red: 143 / 255, green: 107 / 255, blue: 30 / 255, alpha: 1)
     })
 
+    /// `yellow`, held back: a way out that should be seen but not compete
+    /// with the main action above it.
+    /// Used for: the quiet text button ("Leave as is").
+    public static let yellowQuiet = yellow.opacity(0.7)
+
     /// AI gold — suggestions and anything the coach says. A warmer metallic
     /// tone than `yellow`, the same `FTCoreColors.aiGold` in both modes.
     /// Used for: the suggestion (magic wand) button on each exercise card —
@@ -378,6 +383,7 @@ private let ftColorSwatches: [FTColorSwatch] = [
     FTColorSwatch(name: "heartZoneTrack(3)", color: FTColors.heartZoneTrack(3)),
     FTColorSwatch(name: "yellow", color: FTColors.yellow),
     FTColorSwatch(name: "yellowSurface", color: FTColors.yellowSurface),
+    FTColorSwatch(name: "yellowQuiet", color: FTColors.yellowQuiet),
     FTColorSwatch(name: "aiGold", color: FTColors.aiGold),
     FTColorSwatch(name: "aiGoldSurface", color: FTColors.aiGoldSurface),
     FTColorSwatch(name: "textPrimaryPlaceholder", color: FTColors.textPrimaryPlaceholder),

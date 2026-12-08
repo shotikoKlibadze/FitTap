@@ -123,19 +123,22 @@ private struct CoachOptionRadio: View {
 
 #if DEBUG
 private struct CoachOptionCardPreviewHost: View {
-    @State private var selected: ProgressionOptionKind? = .loadJump
+    @State private var selected = "A"
+    @State private var selectedModelChoice = "A"
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                // Swift's options: tap to pick one.
+                // Swift's options, with the line under the title.
                 ForEach(CoachOptionItem.samples) { item in
-                    CoachOptionCard(item: item, isSelected: item.kind == selected) { selected = item.kind }
+                    CoachOptionCard(item: item, isSelected: item.id == selected) { selected = item.id }
                 }
-                // The model's choices: read-only, no radio.
+                // The model's choices, without it.
                 ForEach(CoachOptionItem.modelSamples) { item in
-                    CoachOptionCard(item: item, isSelected: false, onTap: nil)
+                    CoachOptionCard(item: item, isSelected: item.id == selectedModelChoice) { selectedModelChoice = item.id }
                 }
+                // Read-only: no radio, no tap.
+                CoachOptionCard(item: CoachOptionItem.modelSamples[2], isSelected: false, onTap: nil)
             }
         }
         .contentMargins(16, for: .scrollContent)
