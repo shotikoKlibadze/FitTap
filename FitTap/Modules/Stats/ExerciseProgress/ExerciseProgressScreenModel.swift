@@ -2,26 +2,20 @@ import DesignSystem
 import FactoryKit
 import Foundation
 
-/// One exercise's progression, opened from the Stats tab: the coach's
-/// suggestion when it has one, the personal best, and every session the
+/// One exercise's progression, opened from the Stats tab: whether the coach
+/// has something to say about it, the personal best, and every session the
 /// exercise was logged in, newest first.
 @MainActor
 @Observable
 final class ExerciseProgressScreenModel {
     let exerciseID: UUID
 
-    /// What the coach suggests for the next session, as far as it has been
-    /// written: the card's text grows while the language model writes it.
-    /// Nil when the coach has nothing to say, and until the first word.
-    private(set) var suggestion: SuggestionText?
-    /// True from the moment the rules pick a suggestion until the language
-    /// model's first words arrive: the card shows its loading state.
-    private(set) var isWritingSuggestion = false
-    /// Set when the card had to use standard wording because the language
-    /// model isn't available: the small note above the card and the alert
-    /// behind its "More info". Nil when the model wrote the card, and when
-    /// there is no card.
-    private(set) var modelHint: ModelHintItem?
+    /// Whether the Coach Analysis button shows: true for any exercise,
+    /// weighted, bodyweight or hold, once it has enough logged sessions
+    /// for an analysis to say something (`CoachEngine.minimumSessions`).
+    /// It doesn't wait for the rules: they only cover weighted lifts, and
+    /// the analysis is written by the cloud model from the sessions.
+    private(set) var showsCoachAnalysis = false
     private(set) var personalBest: PersonalBestItem?
     /// The newest sessions as chart bars, oldest first.
     private(set) var chartBars: [SessionBar] = []
@@ -30,8 +24,6 @@ final class ExerciseProgressScreenModel {
 
     @ObservationIgnored @Injected(\.statsStore) private var statsStore
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
-    @ObservationIgnored @Injected(\.coachAI) private var coachAI
-    @ObservationIgnored @Injected(\.workoutStore) private var workoutStore
 
     init(exerciseID: UUID) {
         self.exerciseID = exerciseID
@@ -41,23 +33,15 @@ final class ExerciseProgressScreenModel {
         exercise?.name ?? "Exercise"
     }
 
-    /// Changes whenever a session is saved or a workout's plan changes
-    /// (an option adopted on the coach's brief); the screen reloads on it.
-    var dataRevision: [Int] { [statsStore.revision, workoutStore.revision] }
+    /// Changes whenever a session is saved; the screen reloads on it.
+    var dataRevision: Int { statsStore.revision }
 
     private var exercise: Exercise? {
         exerciseStore.exercise(id: exerciseID)
     }
 
-    /// Reads the exercise's history again, then has the suggestion card
-    /// written.
-    ///
-    /// The history and the personal best are on screen at once. The card
-    /// comes after: the rules pick the suggestion straight away, but its
-    /// words arrive from the language model a piece at a time, so this
-    /// only returns once the card is finished. Leaving the screen, or a
-    /// newly saved session, cancels it midway.
-    func reload() async {
+    /// Reads the exercise's history again.
+    func reload() {
         let logs = statsStore.history(ofExercise: exerciseID)
         sessions = logs.compactMap(sessionItem)
         let best = logs
@@ -65,43 +49,13 @@ final class ExerciseProgressScreenModel {
             .max { $0.set.rank < $1.set.rank }
         personalBest = best.map { bestItem($0.set, date: $0.date) }
         chartBars = bars(for: logs)
-
-        guard let decided = CoachEngine().suggestion(for: logs) else {
-            suggestion = nil
-            modelHint = nil
-            isWritingSuggestion = false
-            return
-        }
-        // The next step may already be in the plan: say that, in fixed
-        // words, instead of suggesting it again.
-        if let planned = ProgressionOptions.plannedAhead(
-            of: logs,
-            suggestion: decided,
-            plans: workoutStore.plans(ofExercise: exerciseID),
-        ) {
-            suggestion = plannedText(planned)
-            modelHint = nil
-            isWritingSuggestion = false
-            return
-        }
-        modelHint = coachAI.unavailableReason.map(ModelHintItem.init)
-        // Only wait on screen when the model will really write: the fixed
-        // text is there at once and needs no loading state.
-        isWritingSuggestion = modelHint == nil
-        // Whatever happens next (first words, a refusal, the screen going
-        // away), the card must not be left loading.
-        defer { isWritingSuggestion = false }
-        let weight = logs.first?.straightWeight.map { "\(LoadDisplayFormatter.trimmed($0)) kg" }
-        for await text in coachAI.card(for: decided, weight: weight) {
-            suggestion = text
-            isWritingSuggestion = false
-        }
+        showsCoachAnalysis = logs.count >= CoachEngine.minimumSessions
     }
 
-    /// The suggestion card opens the coach's deeper analysis. In debug
-    /// builds it stops at the model picker first, so the same exercise can
-    /// be analysed by each cloud model in turn.
-    func didTapSuggestion() {
+    /// The Coach Analysis button opens the coach's brief. In debug builds
+    /// it stops at the model picker first, so the same exercise can be
+    /// analysed by each cloud model in turn.
+    func didTapCoachAnalysis() {
         #if DEBUG
         destination = .coachModelPicker(exerciseID: exerciseID)
         #else
@@ -110,18 +64,6 @@ final class ExerciseProgressScreenModel {
     }
 
     // MARK: - Mapping
-
-    /// "Next step planned: Back Squat is planned at 27.5 kg /side × 6 in
-    /// Leg Day."
-    private func plannedText(_ plan: ExercisePlan) -> SuggestionText {
-        let load = exercise?.kind == .bodyweight
-            ? LoadDisplayFormatter.bodyweightDisplayString(added: plan.weight, unit: .kg)
-            : LoadDisplayFormatter.displayString(for: plan.weight, loadMode: exercise?.loadMode ?? .total, unit: .kg)
-        return SuggestionText(
-            title: "Next step planned",
-            message: "\(title) is planned at \(load) × \(plan.reps) in \(plan.workoutName). Go get it.",
-        )
-    }
 
     /// Turns the newest sessions into chart bars, oldest first.
     ///

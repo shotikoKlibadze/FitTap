@@ -10,11 +10,13 @@ import Foundation
 /// own copy (`WorkoutStore.plan(exercise:weight:reps:)`). Logged workouts
 /// stay as they were.
 ///
-/// Swift writes every word first: that text is what shows without a cloud
-/// model, and what the analysis falls back to. When a cloud model is there
-/// (`CoachAI.writesBrief`), `writeStory()` has it analyse the exercise's
-/// progression, and that text takes the place of Swift's paragraphs. The
-/// headline, the options and every number in them stay Swift's either way.
+/// Swift writes every word first: that brief is what shows without a
+/// cloud model, and what the screen goes back to if the model fails. When
+/// a cloud model is there (`CoachAI.writesBrief`), `writeStory()` has it
+/// write the brief instead: "Pick your path", its analysis, and its own
+/// three choices as cards. Those cards can only be read. Swift's options
+/// and their Adopt button belong to the Swift brief and don't show with
+/// the model's.
 ///
 /// Nothing on this screen uses the on-device model: an analysis needs the
 /// reasoning of a large one.
@@ -29,6 +31,10 @@ final class CoachAnalysisScreenModel {
     private(set) var paragraphs: [String] = []
     /// Empty when the suggestion doesn't move the exercise forward.
     private(set) var options: [CoachOptionItem] = []
+    /// The Adopt button belongs to Swift's own options; the model's
+    /// choices have no kind and can't be adopted.
+    var showsAdopt: Bool { options.contains { $0.kind != nil } }
+
     /// The option the Adopt button will plan; the coach's pick to begin with.
     var selected: ProgressionOptionKind?
     /// What the last Adopt did, in a sentence; nil before it, and again once
@@ -42,11 +48,10 @@ final class CoachAnalysisScreenModel {
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
     @ObservationIgnored @Injected(\.workoutStore) private var workoutStore
     @ObservationIgnored @Injected(\.coachAI) private var coachAI
-    /// What `writeStory()` needs for the brief `reload()` just built: the
-    /// facts for the model and Swift's paragraphs to fall back to. Nil when
-    /// this brief keeps its Swift text ("nothing to change yet", or a next
-    /// step that is already planned).
-    @ObservationIgnored private var story: (facts: BriefFacts, fallback: [String])?
+    /// The facts `writeStory()` gives the cloud model for the brief
+    /// `reload()` just built. Nil when this brief keeps its Swift text (too
+    /// few sessions to analyse, or a next step that is already planned).
+    @ObservationIgnored private var story: BriefFacts?
 
     @ObservationIgnored private var plans: [ProgressionOption] = []
 
@@ -74,7 +79,7 @@ final class CoachAnalysisScreenModel {
     /// "Adopt Load jump", or "Planned" when the picked option is the plan.
     var adoptTitle: String {
         guard canAdopt else { return adopted == nil ? "Adopt" : "Planned" }
-        let title = options.first { $0.id == selected }?.title ?? ""
+        let title = options.first { $0.kind == selected }?.title ?? ""
         return "Adopt \(title)"
     }
 
@@ -94,12 +99,16 @@ final class CoachAnalysisScreenModel {
     func reload() {
         let history = statsStore.history(ofExercise: exerciseID)
         guard let suggestion = CoachEngine().suggestion(for: history) else {
-            headline = "Nothing to change yet"
-            paragraphs = ["Keep logging \(exerciseName). The coach speaks up once there's a clear next step."]
+            // The rules have nothing to say: too few sessions, or a kind of
+            // exercise they don't cover (bodyweight, holds, mixed weights).
+            // The cloud model can still analyse the sessions.
             options = []
             plans = []
             selected = nil
-            story = nil
+            headline = "How it's going"
+            let swiftParagraphs = ["Keep logging \(exerciseName). The coach speaks up once there's a clear next step."]
+            show(swiftParagraphs)
+            story = history.count >= CoachEngine.minimumSessions ? facts(for: history) : nil
             return
         }
         plans = ProgressionOptions.options(for: history, suggestion: suggestion)
@@ -131,38 +140,41 @@ final class CoachAnalysisScreenModel {
         headline = headline(for: suggestion, fallback: text.title)
         let swiftParagraphs = [text.message] + lastTime
         show(swiftParagraphs)
-        story = (
-            facts: BriefFacts(exerciseName: exerciseName, loadNote: loadNote, history: history),
-            fallback: swiftParagraphs,
-        )
+        story = facts(for: history)
         adopted = nil
         if selected == nil || !plans.contains(where: { $0.kind == selected }) {
             selected = plans.isEmpty ? nil : recommended
         }
     }
 
-    /// Has the cloud model analyse the exercise for the brief `reload()`
-    /// built, showing the text as it grows. Returns at once when there is
-    /// no cloud model or this brief keeps its Swift text, and says which in
-    /// the debug console.
+    /// Has the cloud model write the brief `reload()` built, showing it
+    /// as it grows. Returns at once when there is no cloud model or this
+    /// brief keeps its Swift text, and says which in the debug console.
     ///
-    /// Swift's paragraphs are cleared first, so the reader doesn't start
-    /// on one text and have it replaced a second later. The headline stays.
-    /// If the model fails, Swift's paragraphs come back.
+    /// Swift's brief is cleared first, so the reader doesn't start on one
+    /// and have it replaced a second later: the headline becomes "Pick
+    /// your path", then the analysis arrives, then the three cards. If the
+    /// model fails, `reload()` puts Swift's brief back.
     func writeStory() async {
         guard let story else {
-            debugPrint("not asking the cloud model: this brief keeps its Swift text (nothing to suggest, or the next step is already planned)")
+            debugPrint("not asking the cloud model: this brief keeps its Swift text (too few sessions, or the next step is already planned)")
             return
         }
         guard coachAI.writesBrief else {
             debugPrint("not asking the cloud model: \(coachAI.briefUnavailableNote ?? "none available")")
             return
         }
-        show([])
-        let fallback = story.fallback.joined(separator: "\n\n")
-        for await text in coachAI.brief(for: story.facts, fallback: fallback, model: model) {
-            // One paragraph per line the model wrote; blank lines dropped.
-            show(text.split(whereSeparator: \.isNewline).map(String.init).filter { !$0.isEmpty })
+        headline = "Pick your path"
+        paragraphs = []
+        options = []
+        selected = nil
+        do {
+            for try await brief in coachAI.brief(for: story, model: model) {
+                paragraphs = [brief.analysis]
+                options = brief.choices.enumerated().map { index, choice in item(for: choice, at: index) }
+            }
+        } catch {
+            reload()
         }
     }
 
@@ -200,6 +212,15 @@ final class CoachAnalysisScreenModel {
         #endif
     }
 
+    private func facts(for history: [ExerciseSessionLog]) -> BriefFacts {
+        BriefFacts(
+            exerciseName: exerciseName,
+            kind: exercise?.kind ?? .weightlifting,
+            loadNote: loadNote,
+            history: history,
+        )
+    }
+
     /// How this exercise's weights are meant, for the model.
     private var loadNote: String? {
         if exercise?.kind == .bodyweight { return "added on top of bodyweight" }
@@ -230,14 +251,49 @@ final class CoachAnalysisScreenModel {
         return "Last time: \(load(weight)), \(log.sets.count) × \(log.targetReps), \(outcome)."
     }
 
+    /// One of the model's choices as a card. The letter comes from its
+    /// place, and so does "Recommended": the model puts its pick first.
+    /// The card's colour follows what the choice is tagged as.
+    private func item(for choice: BriefChoice, at index: Int) -> CoachOptionItem {
+        let tags = choice.tags.reduce(into: [BriefTag]()) { unique, tag in
+            if !unique.contains(tag) { unique.append(tag) }
+        }
+        let accent: CoachOptionAccent = if tags.contains(.aggressive) {
+            .risky
+        } else if tags.contains(.bestForMuscle) || tags.contains(.safest) {
+            .muscle
+        } else {
+            .strength
+        }
+        let recommended = index == 0 ? [CoachOptionTag(title: "Recommended", style: .recommended)] : []
+        return CoachOptionItem(
+            kind: nil,
+            letter: ["A", "B", "C"][min(index, 2)],
+            accent: accent,
+            title: choice.title,
+            target: choice.target,
+            subtitle: nil,
+            detail: choice.reason,
+            tags: recommended + tags.map { tag in
+                switch tag {
+                case .bestForStrength: CoachOptionTag(title: "Best for strength", style: .strength)
+                case .bestForMuscle: CoachOptionTag(title: "Best for muscle", style: .muscle)
+                case .aggressive: CoachOptionTag(title: "Aggressive", style: .risky)
+                case .safest: CoachOptionTag(title: "Safest", style: .muscle)
+                }
+            },
+        )
+    }
+
     private func item(for plan: ProgressionOption, recommended: ProgressionOptionKind, topReps: Int?) -> CoachOptionItem {
         let isRecommended = plan.kind == recommended
         let recommendedTag = isRecommended ? [CoachOptionTag(title: "Recommended", style: .recommended)] : []
         switch plan.kind {
         case .loadJump:
             return CoachOptionItem(
-                id: plan.kind,
+                kind: plan.kind,
                 letter: "A",
+                accent: .strength,
                 title: "Load jump",
                 target: target(of: plan),
                 subtitle: "Add weight, let reps drop",
@@ -246,8 +302,9 @@ final class CoachAnalysisScreenModel {
             )
         case .holdReps:
             return CoachOptionItem(
-                id: plan.kind,
+                kind: plan.kind,
                 letter: "B",
+                accent: .risky,
                 title: "Hold reps",
                 target: target(of: plan),
                 subtitle: "Add weight, keep your reps",
@@ -257,8 +314,9 @@ final class CoachAnalysisScreenModel {
         case .repClimb:
             let goal = max(topReps ?? 0, plan.reps + 1)
             return CoachOptionItem(
-                id: plan.kind,
+                kind: plan.kind,
                 letter: "C",
+                accent: .muscle,
                 title: "Rep climb",
                 target: target(of: plan),
                 subtitle: "Keep weight, add reps",

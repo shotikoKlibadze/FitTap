@@ -19,6 +19,7 @@ struct CoachAnalysisScreen: View {
             paragraphs: screenModel.paragraphs,
             options: screenModel.options,
             selected: screenModel.selected,
+            showsAdopt: screenModel.showsAdopt,
             adoptTitle: screenModel.adoptTitle,
             canAdopt: screenModel.canAdopt,
             adoptCaption: screenModel.adoptCaption,

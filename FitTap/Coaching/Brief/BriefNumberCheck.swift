@@ -18,7 +18,9 @@ enum BriefNumberCheck {
     ///   the order they occur; empty when the story is clean.
     static func unknownNumbers(in story: String, facts: String) -> [String] {
         let known = Set(numbers(in: facts))
-        return numbers(in: story).filter { !known.contains($0) }
+        // "1." at the start of a line numbers a choice; it isn't a claim.
+        let claims = story.replacing(/(?m)^\s*\d+\.\s/, with: "")
+        return numbers(in: claims).filter { !known.contains($0) }
     }
 
     /// Every number in the text, written one way: "22,5" and "22.50" both

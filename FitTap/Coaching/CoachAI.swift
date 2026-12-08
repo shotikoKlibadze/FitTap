@@ -152,71 +152,73 @@ final class CoachAI {
     /// user either way, so this is the only way to tell a model that isn't
     /// there from one that refused. Debug builds only.
     /// Whether a brief would be written by a cloud model right now. When
-    /// false, `brief(for:fallback:model:)` only hands back its fallback, so a
-    /// screen can skip the wait and keep its own text.
+    /// false, `brief(for:model:)` throws at once, so a screen can skip the
+    /// wait and keep its own text.
     var writesBrief: Bool { CoachCloudModel.isAvailable }
 
     /// Why there is no cloud model in this build, in a sentence; nil when
     /// there is one. For debug output only.
     var briefUnavailableNote: String? { CoachCloudModel.unavailableNote }
 
-    /// Has the cloud model analyse an exercise's progression, and hands
-    /// the text back piece by piece as it is written.
+    /// Has the cloud model write a coach's brief on an exercise, and hands
+    /// it back piece by piece as it is written.
     ///
-    /// Each value is the whole text so far. The stream never fails: with
-    /// no cloud model its only value is `fallback`, and if the model
-    /// errors or breaks off, `fallback` is the last value and replaces
-    /// what was written.
+    /// Each value is the whole brief so far: first a growing analysis,
+    /// then the choices one after another, each filling in as it is
+    /// written. Showing the latest value is all a screen has to do.
     ///
-    /// This is the one job that never touches the on-device model. It
-    /// asks for free text, not a fixed shape, and for the deepest
-    /// reasoning the model offers, since an analysis is worth a few
-    /// seconds more.
+    /// The stream throws when there is nothing to show: no cloud model in
+    /// this build, an error from the model, or an empty answer. The screen
+    /// then keeps its own Swift-written text.
     ///
-    /// > Important: Nothing here stops a wrong number. The finished text
-    /// > is compared with its facts (`BriefNumberCheck`) and any number
-    /// > that wasn't given is printed, but the text is shown regardless.
-    /// > That is fine while the writing is being judged in debug builds,
-    /// > and must change before real users see it.
+    /// This is the one job that never touches the on-device model, and it
+    /// asks for the deepest reasoning the model offers, since an analysis
+    /// is worth a few seconds more.
+    ///
+    /// > Important: The model chooses the three choices and their numbers
+    /// > itself, and nothing here checks them. The finished text is
+    /// > compared with its facts (`BriefNumberCheck`) and any number that
+    /// > wasn't given is printed, but the brief is shown regardless. That
+    /// > is fine while models are being compared in debug builds, and must
+    /// > change before real users act on it.
     ///
     /// - Parameter model: which cloud model writes it. The choice only
     ///   exists while models are being compared.
-    func brief(for facts: BriefFacts, fallback: String, model: CoachCloudModelChoice) -> AsyncStream<String> {
+    func brief(for facts: BriefFacts, model: CoachCloudModelChoice) -> AsyncThrowingStream<Brief, Error> {
         let name = model.modelID
         guard let session = CoachCloudModel.makeSession(instructions: BriefPrompt.instructions, model: model) else {
             Self.debugPrint("[cloud brief] NOT ASKED: \(CoachCloudModel.unavailableNote ?? "no cloud model")")
-            return AsyncStream { continuation in
-                continuation.yield(fallback)
-                continuation.finish()
-            }
+            return AsyncThrowingStream { $0.finish(throwing: CoachAIError.noCloudModel) }
         }
         let prompt = BriefPrompt.prompt(for: facts)
         Self.debugPrint("[cloud brief] ASKING \(name) about \(facts.exerciseName). Sent:\n\(prompt)")
 
-        return AsyncStream { continuation in
+        return AsyncThrowingStream { continuation in
             let writing = Task {
                 do {
-                    var latest = ""
+                    var latest: Brief?
                     let stream = session.streamResponse(
                         to: prompt,
+                        generating: BriefCopy.self,
                         contextOptions: ContextOptions(reasoningLevel: .deep),
                     )
                     for try await snapshot in stream {
-                        guard !snapshot.content.isEmpty else { continue }
-                        if latest.isEmpty {
+                        let brief = Self.brief(from: snapshot.content)
+                        guard !brief.analysis.isEmpty else { continue }
+                        if latest == nil {
                             Self.debugPrint("[cloud brief] FIRST WORDS arrived")
                         }
-                        latest = snapshot.content
-                        continuation.yield(latest)
+                        latest = brief
+                        continuation.yield(brief)
                     }
-                    guard !latest.isEmpty else {
-                        Self.debugPrint("[cloud brief] SWIFT TEXT shown: the model answered with nothing")
-                        continuation.yield(fallback)
-                        continuation.finish()
+                    guard let latest else {
+                        Self.debugPrint("[cloud brief] SWIFT TEXT shown: \(name) answered with nothing")
+                        continuation.finish(throwing: CoachAIError.emptyAnswer)
                         return
                     }
-                    let unknown = BriefNumberCheck.unknownNumbers(in: latest, facts: prompt)
-                    Self.debugPrint("[cloud brief] \(name) WROTE:\n\(latest)")
+                    let text = Self.text(of: latest)
+                    let unknown = BriefNumberCheck.unknownNumbers(in: text, facts: prompt)
+                    Self.debugPrint("[cloud brief] \(name) WROTE:\n\(text)")
                     Self.debugPrint(
                         unknown.isEmpty
                             ? "[cloud brief] number check: every number was in the facts"
@@ -228,20 +230,47 @@ final class CoachAI {
                         exercise: facts.exerciseName,
                         instructions: BriefPrompt.instructions,
                         facts: prompt,
-                        text: latest,
+                        text: text,
                         unknownNumbers: unknown,
                     )
                     #endif
+                    continuation.finish()
                 } catch is CancellationError {
                     Self.debugPrint("[cloud brief] STOPPED: the screen went away before it was finished")
+                    continuation.finish()
                 } catch {
                     Self.debugPrint("[cloud brief] SWIFT TEXT shown. \(name) failed: \(error)")
-                    continuation.yield(fallback)
+                    continuation.finish(throwing: error)
                 }
-                continuation.finish()
             }
             continuation.onTermination = { _ in writing.cancel() }
         }
+    }
+
+    /// Turns what the model has filled in so far into a `Brief`. A choice
+    /// shows as soon as it has a title; whatever it is still missing is
+    /// left empty. Only the first three choices are kept.
+    private nonisolated static func brief(from copy: BriefCopy.PartiallyGenerated) -> Brief {
+        let choices = (copy.choices ?? []).compactMap { choice -> BriefChoice? in
+            guard let title = choice.title, !title.isEmpty else { return nil }
+            return BriefChoice(
+                title: title,
+                target: choice.target ?? "",
+                reason: choice.reason ?? "",
+                tags: choice.tags ?? [],
+            )
+        }
+        return Brief(analysis: copy.analysis ?? "", choices: Array(choices.prefix(3)))
+    }
+
+    /// The brief as plain text, for the debug console, the number check and
+    /// the saved samples.
+    private nonisolated static func text(of brief: Brief) -> String {
+        let choices = brief.choices.enumerated().map { index, choice in
+            let tags = choice.tags.isEmpty ? "" : " [\(choice.tags.map { "\($0)" }.joined(separator: ", "))]"
+            return "\(index + 1). \(choice.title) · \(choice.target)\(tags)\n   \(choice.reason)"
+        }
+        return ([brief.analysis, ""] + choices).joined(separator: "\n")
     }
 
     private nonisolated static func debugPrint(_ message: String) {

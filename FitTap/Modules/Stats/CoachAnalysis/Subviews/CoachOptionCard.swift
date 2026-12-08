@@ -3,63 +3,88 @@ import SwiftUI
 
 /// One way forward on the coach's brief: its letter, name and target
 /// ("Load jump · 27.5 kg /side × 6"), what it means, why pick it, and its
-/// tags. The whole card is the tap target; the picked one gets a gold edge
-/// and a filled radio.
+/// tags.
+///
+/// With an `onTap` the whole card is a tap target with a radio on the
+/// right, and the picked one gets a gold edge. Without one it is a card to
+/// read: no radio, no tap.
 struct CoachOptionCard: View {
     let item: CoachOptionItem
     let isSelected: Bool
-    let onTap: () -> Void
+    let onTap: (() -> Void)?
 
     private let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
 
     var body: some View {
-        Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
-                    CoachOptionLetter(letter: item.letter, color: accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(Text(item.title).foregroundStyle(FTColors.textPrimary))\(Text(" · \(item.target)").foregroundStyle(accent))")
-                            .font(FTFonts.headline)
-                            .monospacedDigit()
-                        Text(item.subtitle)
+        if let onTap {
+            Button(action: onTap) {
+                CoachOptionCardContent(item: item, isSelected: isSelected, showsRadio: true)
+                    .elevatedSurface(in: shape)
+                    .overlay {
+                        shape.strokeBorder(FTColors.yellow, lineWidth: 1.5)
+                            .opacity(isSelected ? 1 : 0)
+                    }
+                    .contentShape(shape)
+            }
+            .buttonStyle(.press)
+            .animation(.smooth(duration: 0.25), value: isSelected)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            CoachOptionCardContent(item: item, isSelected: false, showsRadio: false)
+                .elevatedSurface(in: shape)
+        }
+    }
+}
+
+/// The card's inside, shared by its selectable and read-only forms.
+private struct CoachOptionCardContent: View {
+    let item: CoachOptionItem
+    let isSelected: Bool
+    let showsRadio: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                CoachOptionLetter(letter: item.letter, color: accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(Text(item.title).foregroundStyle(FTColors.textPrimary))\(Text(item.target.isEmpty ? "" : " · \(item.target)").foregroundStyle(accent))")
+                        .font(FTFonts.headline)
+                        .monospacedDigit()
+                    if let subtitle = item.subtitle {
+                        Text(subtitle)
                             .font(FTFonts.footnote)
                             .foregroundStyle(FTColors.textSecondary)
                     }
-                    Spacer(minLength: 8)
+                }
+                Spacer(minLength: 8)
+                if showsRadio {
                     CoachOptionRadio(isSelected: isSelected)
                 }
+            }
+            if !item.detail.isEmpty {
                 Text(item.detail)
                     .font(FTFonts.subheadline)
                     .foregroundStyle(FTColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if !item.tags.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(item.tags) { tag in
                         CoachOptionTagView(tag: tag)
                     }
                 }
             }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .elevatedSurface(in: shape)
-            .overlay {
-                shape.strokeBorder(FTColors.yellow, lineWidth: 1.5)
-                    .opacity(isSelected ? 1 : 0)
-            }
-            .contentShape(shape)
         }
-        .buttonStyle(.press)
-        .animation(.smooth(duration: 0.25), value: isSelected)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
     }
 
-    /// A is gold, B red, C green, as in the coach's colours for strength,
-    /// risk and muscle.
     private var accent: Color {
-        switch item.id {
-        case .loadJump: FTColors.yellow
-        case .holdReps: FTColors.redAccent
-        case .repClimb: FTColors.greenAccent
+        switch item.accent {
+        case .strength: FTColors.yellow
+        case .risky: FTColors.redAccent
+        case .muscle: FTColors.greenAccent
         }
     }
 }
@@ -98,16 +123,23 @@ private struct CoachOptionRadio: View {
 
 #if DEBUG
 private struct CoachOptionCardPreviewHost: View {
-    @State private var selected: ProgressionOptionKind = .loadJump
+    @State private var selected: ProgressionOptionKind? = .loadJump
 
     var body: some View {
-        VStack(spacing: 12) {
-            ForEach(CoachOptionItem.samples) { item in
-                CoachOptionCard(item: item, isSelected: item.id == selected) { selected = item.id }
+        ScrollView {
+            VStack(spacing: 12) {
+                // Swift's options: tap to pick one.
+                ForEach(CoachOptionItem.samples) { item in
+                    CoachOptionCard(item: item, isSelected: item.kind == selected) { selected = item.kind }
+                }
+                // The model's choices: read-only, no radio.
+                ForEach(CoachOptionItem.modelSamples) { item in
+                    CoachOptionCard(item: item, isSelected: false, onTap: nil)
+                }
             }
         }
-        .padding(16)
-        .frame(maxHeight: .infinity)
+        .contentMargins(16, for: .scrollContent)
+        .scrollIndicators(.hidden)
         .background(FTColors.background)
     }
 }
