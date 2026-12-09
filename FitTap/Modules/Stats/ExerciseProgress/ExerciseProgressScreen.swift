@@ -13,6 +13,7 @@ struct ExerciseProgressScreen: View {
     var body: some View {
         ExerciseProgressView(
             showsCoachAnalysis: screenModel.showsCoachAnalysis,
+            isCoachAvailable: screenModel.isCoachAvailable,
             personalBest: screenModel.personalBest,
             chartBars: screenModel.chartBars,
             sessions: screenModel.sessions,

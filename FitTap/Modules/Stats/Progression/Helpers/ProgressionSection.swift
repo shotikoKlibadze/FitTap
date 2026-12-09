@@ -19,7 +19,8 @@ extension ProgressionSection {
     static let samples: [ProgressionSection] = [
         ProgressionSection(title: "Chest", items: Array(StatsProgressionItem.samples.prefix(2))),
         ProgressionSection(title: "Back", items: Array(StatsProgressionItem.samples.dropFirst(2).prefix(2))),
-        ProgressionSection(title: "Legs", items: Array(StatsProgressionItem.samples.suffix(2))),
+        ProgressionSection(title: "Legs", items: [StatsProgressionItem.samples[4]]),
+        ProgressionSection(title: "Shoulders", items: [StatsProgressionItem.samples[5]]),
     ]
 }
 #endif

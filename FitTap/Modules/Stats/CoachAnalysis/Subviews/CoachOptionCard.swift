@@ -3,36 +3,51 @@ import SwiftUI
 
 /// One way forward on the coach's brief: its letter, name and target
 /// ("Load jump · 27.5 kg /side × 6"), what it means, why pick it, and its
-/// tags.
+/// tags. The Custom card also has a button for each value the user sets.
 ///
 /// With an `onTap` the whole card is a tap target with a radio on the
-/// right, and the picked one gets a gold edge. Without one it is a card to
-/// read: no radio, no tap.
+/// right, and the picked one gets an edge in the card's own colour: gold,
+/// red, green or purple. Without one it is a card to read: no radio, no
+/// tap.
 struct CoachOptionCard: View {
     let item: CoachOptionItem
     let isSelected: Bool
     let onTap: (() -> Void)?
+    /// Called with the value to change when one of the Custom card's
+    /// buttons is tapped.
+    var onTapField: (CoachOptionField.Kind) -> Void = { _ in }
 
     private let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
 
     var body: some View {
         if let onTap {
-            Button(action: onTap) {
-                CoachOptionCardContent(item: item, isSelected: isSelected, showsRadio: true)
-                    .elevatedSurface(in: shape)
-                    .overlay {
-                        shape.strokeBorder(FTColors.yellow, lineWidth: 1.5)
-                            .opacity(isSelected ? 1 : 0)
-                    }
-                    .contentShape(shape)
+            if item.fields.isEmpty {
+                Button(action: onTap) { selectable }
+                    .buttonStyle(.press)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+            } else {
+                // Not a button: it has buttons of its own inside, and a
+                // button inside a button doesn't take taps. Tapping the
+                // card anywhere else still picks it.
+                selectable
+                    .onTapGesture(perform: onTap)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
-            .buttonStyle(.press)
-            .animation(.smooth(duration: 0.25), value: isSelected)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
         } else {
-            CoachOptionCardContent(item: item, isSelected: false, showsRadio: false)
+            CoachOptionCardContent(item: item, isSelected: false, showsRadio: false, onTapField: onTapField)
                 .elevatedSurface(in: shape)
         }
+    }
+
+    private var selectable: some View {
+        CoachOptionCardContent(item: item, isSelected: isSelected, showsRadio: true, onTapField: onTapField)
+            .elevatedSurface(in: shape)
+            .overlay {
+                shape.strokeBorder(item.accent.color, lineWidth: 1.5)
+                    .opacity(isSelected ? 1 : 0)
+            }
+            .contentShape(shape)
+            .animation(.smooth(duration: 0.25), value: isSelected)
     }
 }
 
@@ -41,13 +56,14 @@ private struct CoachOptionCardContent: View {
     let item: CoachOptionItem
     let isSelected: Bool
     let showsRadio: Bool
+    let onTapField: (CoachOptionField.Kind) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
-                CoachOptionLetter(letter: item.letter, color: accent)
+                CoachOptionLetter(letter: item.letter, color: item.accent.color)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Text(item.title).foregroundStyle(FTColors.textPrimary))\(Text(item.target.isEmpty ? "" : " · \(item.target)").foregroundStyle(accent))")
+                    Text("\(Text(item.title).foregroundStyle(FTColors.textPrimary))\(Text(item.target.isEmpty ? "" : " · \(item.target)").foregroundStyle(item.accent.color))")
                         .font(FTFonts.headline)
                         .monospacedDigit()
                     if let subtitle = item.subtitle {
@@ -58,7 +74,7 @@ private struct CoachOptionCardContent: View {
                 }
                 Spacer(minLength: 8)
                 if showsRadio {
-                    CoachOptionRadio(isSelected: isSelected)
+                    CoachOptionRadio(isSelected: isSelected, color: item.accent.color)
                 }
             }
             if !item.detail.isEmpty {
@@ -66,6 +82,13 @@ private struct CoachOptionCardContent: View {
                     .font(FTFonts.subheadline)
                     .foregroundStyle(FTColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if !item.fields.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(item.fields) { field in
+                        PillButton(title: field.title, style: .secondary, size: .compact) { onTapField(field.kind) }
+                    }
+                }
             }
             if !item.tags.isEmpty {
                 HStack(spacing: 6) {
@@ -79,12 +102,15 @@ private struct CoachOptionCardContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
     }
+}
 
-    private var accent: Color {
-        switch item.accent {
+private extension CoachOptionAccent {
+    var color: Color {
+        switch self {
         case .strength: FTColors.yellow
         case .risky: FTColors.redAccent
         case .muscle: FTColors.greenAccent
+        case .custom: FTColors.purple
         }
     }
 }
@@ -103,17 +129,18 @@ private struct CoachOptionLetter: View {
     }
 }
 
-/// An empty ring, or a gold ring with a dot when picked.
+/// An empty ring, or a ring with a dot in the card's colour when picked.
 private struct CoachOptionRadio: View {
     let isSelected: Bool
+    let color: Color
 
     var body: some View {
         ZStack {
             Circle()
-                .strokeBorder(isSelected ? FTColors.yellow : FTColors.textSecondary, lineWidth: 2)
+                .strokeBorder(isSelected ? color : FTColors.textSecondary, lineWidth: 2)
             if isSelected {
                 Circle()
-                    .fill(FTColors.yellow)
+                    .fill(color)
                     .padding(6)
             }
         }
@@ -137,6 +164,13 @@ private struct CoachOptionCardPreviewHost: View {
                 ForEach(CoachOptionItem.modelSamples) { item in
                     CoachOptionCard(item: item, isSelected: item.id == selectedModelChoice) { selectedModelChoice = item.id }
                 }
+                // The user's own numbers: purple, with a button per value.
+                CoachOptionCard(
+                    item: CoachOptionItem.customSample,
+                    isSelected: selectedModelChoice == "D",
+                    onTap: { selectedModelChoice = "D" },
+                    onTapField: { _ in selectedModelChoice = "D" },
+                )
                 // Read-only: no radio, no tap.
                 CoachOptionCard(item: CoachOptionItem.modelSamples[2], isSelected: false, onTap: nil)
             }

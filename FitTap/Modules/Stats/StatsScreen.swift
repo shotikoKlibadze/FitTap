@@ -11,15 +11,12 @@ struct StatsScreen: View {
 
     var body: some View {
         StatsView(
-            suggestion: screenModel.suggestion,
             calendarMonths: screenModel.calendarMonths,
             currentMonthID: screenModel.currentMonthID,
             progressionItems: screenModel.progressionItems,
             cardioWeekMinutes: screenModel.cardioWeekMinutes,
             cardioMonthMinutes: screenModel.cardioMonthMinutes,
             balanceItems: screenModel.balanceItems,
-            onTapSuggestionsSeeAll: screenModel.didTapSuggestionsSeeAll,
-            onTapSuggestion: { screenModel.didTapSuggestion(id: $0) },
             onTapCalendarSeeAll: screenModel.didTapCalendarSeeAll,
             onTapCalendarMonth: screenModel.didTapCalendarMonth,
             onTapProgressionSeeAll: screenModel.didTapProgressionSeeAll,

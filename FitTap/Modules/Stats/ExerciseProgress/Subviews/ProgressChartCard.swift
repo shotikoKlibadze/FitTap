@@ -1,56 +1,27 @@
 import DesignSystem
 import SwiftUI
 
-/// The exercise's personal best in words, then its recent sessions as a
-/// bar chart: "22.5 kg × 6 per side personal best" with the day it was
-/// set, the bars under it, and the chart's legend at the bottom.
-///
-/// The best is only written, never drawn: no bar is singled out for it,
-/// so the bars say one thing (did the session go clean) and the line
-/// above them says the other. Its number is blue, the one colour here
-/// that isn't used for how a session went.
+/// The exercise's recent sessions as a bar chart on a card of its own,
+/// titled "Progression" with the legend on the right: how tall a bar is
+/// says how heavy the session was, its colour whether it went clean. The personal best lives in its
+/// own card above, so no bar is singled out for it.
 struct ProgressChartCard: View {
     let bars: [SessionBar]
-    let personalBest: PersonalBestItem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let personalBest {
-                ProgressChartBestRow(item: personalBest)
+            HStack(spacing: 8) {
+                Text("Progression")
+                    .font(FTFonts.headline)
+                    .foregroundStyle(FTColors.textPrimary)
+                Spacer(minLength: 8)
+                SessionBarLegend()
             }
             SessionBarChart(bars: bars)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .elevatedSurface(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    }
-}
-
-/// The line above the chart: the number in blue, how the weight is meant,
-/// "personal best", and the day on the right.
-private struct ProgressChartBestRow: View {
-    let item: PersonalBestItem
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(item.value)
-                .font(FTFonts.subheadlineBold)
-                .foregroundStyle(FTColors.blue)
-                .monospacedDigit()
-            if let unit = item.unit {
-                Text(unit)
-                    .font(FTFonts.footnote)
-                    .foregroundStyle(FTColors.textSecondary)
-            }
-            Text("personal best")
-                .font(FTFonts.footnote)
-                .foregroundStyle(FTColors.textSecondary)
-            Spacer(minLength: 8)
-            Text(item.date)
-                .font(FTFonts.footnote)
-                .foregroundStyle(FTColors.textSecondary)
-        }
-        .lineLimit(1)
     }
 }
 
@@ -62,15 +33,12 @@ private struct ProgressChartCardPreviewHost: View {
     private let counts = [1, 3, 7, 14]
 
     var body: some View {
-        ProgressChartCard(
-            bars: Array(SessionBar.samples.suffix(counts[step % counts.count])),
-            personalBest: .sample,
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { step += 1 }
-        .padding(16)
-        .frame(maxHeight: .infinity)
-        .background(FTColors.background)
+        ProgressChartCard(bars: Array(SessionBar.samples.suffix(counts[step % counts.count])))
+            .contentShape(Rectangle())
+            .onTapGesture { step += 1 }
+            .padding(16)
+            .frame(maxHeight: .infinity)
+            .background(FTColors.background)
     }
 }
 

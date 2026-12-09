@@ -1,20 +1,26 @@
 import SwiftUI
 
 /// Full-width button that opens something the AI does for the user, such
-/// as "Coach": a sparkle wand and a title in AI gold, on the AI-gold
-/// surface, inside a gold border.
+/// as "Coach": the Apple Intelligence mark and a title in AI gold, on the
+/// AI-gold surface, inside a gold border.
 ///
 /// Gold is the colour of anything the app says or does on its own, so
 /// this is the one button that isn't green, gray or red. It is a rounded
 /// rectangle, not a pill, which sets it apart from the action pills and
 /// lets it sit with the cards around it. It is as tall as a regular
 /// `PillButton`.
+///
+/// When `isAvailable` is false the mark is the crossed-out one, telling
+/// the user before they tap that the AI can't answer right now. The button
+/// still works: what it opens decides what to show without the AI.
 public struct AIButton: View {
     let title: String
+    let isAvailable: Bool
     let action: () -> Void
 
-    public init(title: String, action: @escaping () -> Void) {
+    public init(title: String, isAvailable: Bool = true, action: @escaping () -> Void) {
         self.title = title
+        self.isAvailable = isAvailable
         self.action = action
     }
 
@@ -24,7 +30,8 @@ public struct AIButton: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                FTIcons.wandAndSparkles
+                (isAvailable ? FTIcons.appleIntelligence : FTIcons.appleIntelligenceUnavailable)
+                    .contentTransition(.symbolEffect(.replace))
                 Text(title)
             }
             .font(size.font)
@@ -36,18 +43,22 @@ public struct AIButton: View {
             .contentShape(shape)
         }
         .buttonStyle(.press)
+        .accessibilityLabel(isAvailable ? title : "\(title), AI not available")
     }
 }
 
 #if DEBUG
 private struct AIButtonPreviewHost: View {
     @State private var taps = 0
+    @State private var isAvailable = true
 
     var body: some View {
         VStack(spacing: 16) {
-            AIButton(title: "Coach") { taps += 1 }
+            AIButton(title: "Coach", isAvailable: isAvailable) { taps += 1 }
             // Beside a regular pill, to compare height and weight.
-            PillButton(title: "Save", style: .secondary) { taps += 1 }
+            PillButton(title: isAvailable ? "Make the AI unavailable" : "Make the AI available", style: .secondary) {
+                isAvailable.toggle()
+            }
             Text("\(taps) taps")
                 .font(FTFonts.footnote)
                 .foregroundStyle(FTColors.textSecondary)

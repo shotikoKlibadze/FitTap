@@ -4,11 +4,9 @@ import SwiftUI
 /// The Stats tab: sections stacked in one scroll under the navigation
 /// bar's large title (set on the Screen), each a `SectionHeader` and a
 /// card. The bar's fade comes in once the title has shrunk
-/// (`largeTitleFade()`). Suggestions, History, Progression, Cardio and
-/// Balance. History's calendar months sit in a horizontal scroll, oldest
+/// (`largeTitleFade()`). History, Progression, Cardio and Balance. History's calendar months sit in a horizontal scroll, oldest
 /// first; tapping one opens that month's list of workouts.
 struct StatsView: View {
-    let suggestion: StatsSuggestionItem?
     /// Oldest first; the view opens on the last.
     let calendarMonths: [StatsCalendarMonth]
     /// The month the calendar opens on: this one.
@@ -17,8 +15,6 @@ struct StatsView: View {
     let cardioWeekMinutes: Int
     let cardioMonthMinutes: Int
     let balanceItems: [StatsBalanceItem]
-    let onTapSuggestionsSeeAll: () -> Void
-    let onTapSuggestion: (UUID) -> Void
     let onTapCalendarSeeAll: () -> Void
     /// A month's calendar card, by the month's first day.
     let onTapCalendarMonth: (Date) -> Void
@@ -29,13 +25,7 @@ struct StatsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                if let suggestion {
-                    sectionTitle("Suggestions", isFirst: true, seeAllAction: onTapSuggestionsSeeAll)
-                    SuggestionCard(title: suggestion.title, message: suggestion.message) {
-                        onTapSuggestion(suggestion.id)
-                    }
-                }
-                sectionTitle("History", isFirst: suggestion == nil, seeAllAction: onTapCalendarSeeAll)
+                sectionTitle("History", isFirst: true, seeAllAction: onTapCalendarSeeAll)
                 calendarPager
                 sectionTitle("Progression", seeAllAction: onTapProgressionSeeAll)
                 StatsProgressionCard(items: progressionItems, onTap: onTapProgression)
@@ -135,15 +125,12 @@ private struct StatsViewPreviewHost: View {
     var body: some View {
         NavigationStack {
             StatsView(
-                suggestion: .sample,
                 calendarMonths: StatsCalendarMonth.samples,
                 currentMonthID: StatsCalendarMonth.samples.last?.id ?? .now,
                 progressionItems: StatsProgressionItem.samples,
                 cardioWeekMinutes: 34,
                 cardioMonthMinutes: 85,
                 balanceItems: StatsBalanceItem.samples,
-                onTapSuggestionsSeeAll: {},
-                onTapSuggestion: { _ in },
                 onTapCalendarSeeAll: {},
                 onTapCalendarMonth: { _ in },
                 onTapProgressionSeeAll: {},

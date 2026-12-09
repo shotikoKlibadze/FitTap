@@ -9,4 +9,6 @@ enum CoachOptionAccent: Hashable {
     case risky
     /// Green: the gentle step.
     case muscle
+    /// Purple: the user's own numbers.
+    case custom
 }

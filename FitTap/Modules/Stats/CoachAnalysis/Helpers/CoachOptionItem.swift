@@ -3,10 +3,11 @@ import Foundation
 /// One option card on the coach's brief, ready to draw: "A · Load jump ·
 /// 27.5 kg × 6", what it means, why pick it, and its tags.
 ///
-/// A card comes from one of two places: Swift's own options, or the
-/// choices the cloud model wrote. Both are picked the same way. `weight`
-/// and `reps` are what adopting the card would plan; a card without them
-/// can be read and picked but not adopted.
+/// A card comes from one of three places: Swift's own options, the
+/// choices the cloud model wrote, or the user's own numbers (the Custom
+/// card, the only one with `fields`). All are picked the same way.
+/// `weight` and `reps` are what adopting the card would plan; a card
+/// without them can be read and picked but not adopted.
 struct CoachOptionItem: Identifiable, Hashable {
     /// "A", "B", "C".
     let letter: String
@@ -23,6 +24,9 @@ struct CoachOptionItem: Identifiable, Hashable {
     /// As entered for the exercise (per side, per hand…), in kg.
     let weight: Double?
     let reps: Int?
+    /// Buttons for values the user sets by hand; empty on every card but
+    /// Custom.
+    var fields: [CoachOptionField] = []
 
     var id: String { letter }
 }
@@ -64,6 +68,23 @@ extension CoachOptionItem {
             reps: 9,
         ),
     ]
+
+    /// The card for the user's own numbers.
+    static let customSample = CoachOptionItem(
+        letter: "D",
+        accent: .custom,
+        title: "Custom",
+        target: "21.25 kg /side × 8",
+        subtitle: nil,
+        detail: "Add your own:",
+        tags: [],
+        weight: 21.25,
+        reps: 8,
+        fields: [
+            CoachOptionField(kind: .reps, title: "8 reps"),
+            CoachOptionField(kind: .weight, title: "21.25 kg /side"),
+        ],
+    )
 
     /// Choices as the cloud model writes them: no subtitle.
     static let modelSamples: [CoachOptionItem] = [

@@ -12,10 +12,10 @@ struct OnboardingProgressStep: View {
 
     /// Newest first, as on an exercise's progress page.
     private static let sessions: [ExerciseSessionItem] = [
-        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 18", value: "20 kg /side", sets: "4×8", failed: false, effort: .easy),
-        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 11", value: "20 kg /side", sets: "4×8", failed: true, effort: nil),
-        ExerciseSessionItem(id: UUID(), title: "Fri, Oct 30", value: "20 kg /side", sets: "4×8", failed: false, effort: .medium),
-        ExerciseSessionItem(id: UUID(), title: "Wed, Oct 21", value: "17.5 kg /side", sets: "4×8", failed: false, effort: .easy),
+        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 18", value: "20 kg", valueSuffix: "/side", sets: "4×8", failed: false, effort: .easy),
+        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 11", value: "20 kg", valueSuffix: "/side", sets: "4×8", failed: true, effort: nil),
+        ExerciseSessionItem(id: UUID(), title: "Fri, Oct 30", value: "20 kg", valueSuffix: "/side", sets: "4×8", failed: false, effort: .medium),
+        ExerciseSessionItem(id: UUID(), title: "Wed, Oct 21", value: "17.5 kg", valueSuffix: "/side", sets: "4×8", failed: false, effort: .easy),
     ]
 
     var body: some View {

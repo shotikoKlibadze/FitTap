@@ -12,9 +12,6 @@ final class StatsScreenModel {
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
     @ObservationIgnored @Injected(\.coachAI) private var coachAI
 
-    /// The one suggestion the tab leads with: the muscle group furthest
-    /// behind, if any is. Nil hides the section.
-    private(set) var suggestion: StatsSuggestionItem?
     private(set) var progressionItems: [StatsProgressionItem] = []
     private(set) var balanceItems: [StatsBalanceItem] = []
     private(set) var cardioWeekMinutes = 0
@@ -85,12 +82,6 @@ final class StatsScreenModel {
 
     // MARK: - Intents
 
-    /// "See All" on suggestions — the suggestions screen isn't built yet.
-    func didTapSuggestionsSeeAll() {}
-
-    /// A suggestion card — its detail isn't built yet.
-    func didTapSuggestion(id: UUID) {}
-
     /// "See All" on History opens all of history — not built yet.
     func didTapCalendarSeeAll() {
         destination = .allHistory
@@ -126,19 +117,6 @@ final class StatsScreenModel {
         balanceItems = BalanceGroup.allCases.map { group in
             let count = counts[group] ?? 0
             return StatsBalanceItem(title: group.displayName, count: count, status: isBehind(count) ? .behind : .onTrack)
-        }
-
-        let furthestBehind = BalanceGroup.allCases
-            .filter { isBehind(counts[$0] ?? 0) }
-            .min { (counts[$0] ?? 0) < (counts[$1] ?? 0) }
-        suggestion = furthestBehind.map { group in
-            let count = counts[group] ?? 0
-            let exercises = count == 1 ? "exercise" : "exercises"
-            let usual = Int(average.rounded())
-            return StatsSuggestionItem(
-                title: "\(group.displayName) \(group.isPlural ? "are" : "is") falling behind",
-                message: "\(count) \(exercises) in the last 4 weeks, against about \(usual) for each muscle group.",
-            )
         }
     }
 

@@ -4,7 +4,8 @@ import SwiftUI
 /// bar is says how heavy (or long, or many) that session was, and its
 /// colour says how it went: solid green when every set was finished,
 /// hollow red when one failed. The days sit under the bars, the scale's
-/// numbers down the right side, and the legend at the bottom.
+/// numbers down the right side. The legend is `SessionBarLegend`, placed
+/// by the caller (beside the card's title).
 ///
 /// It shows at most the newest fourteen bars and never scrolls: the point
 /// is the trend at a glance, and a list of every session lives elsewhere.
@@ -74,68 +75,47 @@ public struct SessionBarChart: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                ZStack(alignment: .bottomLeading) {
-                    SessionBarChartGrid(
-                        scale: scale,
-                        valueLabel: valueLabel,
-                        width: width,
-                        height: plotHeight,
-                        inset: plotInset,
-                        axisWidth: axisWidth,
-                        axisGap: axisGap,
-                    )
-                    HStack(alignment: .bottom, spacing: 0) {
-                        ForEach(shown) { bar in
-                            SessionBarChartBar(
-                                bar: bar,
-                                height: max(4, scale.share(of: bar.value) * (plotHeight - plotInset * 2)),
-                                valueText: valueLabel(bar.value),
-                            )
-                            .frame(width: slotWidth)
-                        }
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack(alignment: .bottomLeading) {
+                SessionBarChartGrid(
+                    scale: scale,
+                    valueLabel: valueLabel,
+                    width: width,
+                    height: plotHeight,
+                    inset: plotInset,
+                    axisWidth: axisWidth,
+                    axisGap: axisGap,
+                )
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(shown) { bar in
+                        SessionBarChartBar(
+                            bar: bar,
+                            height: max(4, scale.share(of: bar.value) * (plotHeight - plotInset * 2)),
+                            valueText: valueLabel(bar.value),
+                        )
+                        .frame(width: slotWidth)
                     }
-                    .padding(.bottom, plotInset)
                 }
-                .frame(height: plotHeight)
+                .padding(.bottom, plotInset)
+            }
+            .frame(height: plotHeight)
 
-                HStack(spacing: 0) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, bar in
-                        Text(labelledIndices.contains(index) ? bar.label : "")
-                            .font(FTFonts.caption2)
-                            .foregroundStyle(FTColors.textSecondary)
-                            .fixedSize()
-                            .frame(width: slotWidth)
-                    }
+            HStack(spacing: 0) {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, bar in
+                    Text(labelledIndices.contains(index) ? bar.label : "")
+                        .font(FTFonts.caption2)
+                        .foregroundStyle(FTColors.textSecondary)
+                        .fixedSize()
+                        .frame(width: slotWidth)
                 }
-                .accessibilityHidden(true)
             }
-            HStack(spacing: 16) {
-                SessionBarLegendItem(kind: .clean, title: "Clean")
-                SessionBarLegendItem(kind: .failed, title: "Failed a set")
-            }
+            .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { newWidth in
             width = newWidth
-        }
-    }
-}
-
-/// One entry of the legend: the bar's swatch and what it means.
-private struct SessionBarLegendItem: View {
-    let kind: SessionBar.Kind
-    let title: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            SessionBarSwatch(kind: kind)
-            Text(title)
-                .font(FTFonts.footnote)
-                .foregroundStyle(FTColors.textSecondary)
         }
     }
 }

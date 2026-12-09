@@ -228,6 +228,17 @@ public enum FTColors {
             : UIColor(red: 143 / 255, green: 107 / 255, blue: 30 / 255, alpha: 1)
     })
 
+    /// Purple — the user's own choice, set beside the coach's. The coach's
+    /// options are gold, red and green; purple marks the one that isn't
+    /// the coach's at all.
+    /// Used for: the Custom card on the coach's brief.
+    /// rgb(176, 152, 232) dark / rgb(110, 84, 184) light.
+    public static let purple = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 176 / 255, green: 152 / 255, blue: 232 / 255, alpha: 1)
+            : UIColor(red: 110 / 255, green: 84 / 255, blue: 184 / 255, alpha: 1)
+    })
+
     /// `yellow`, held back: a way out that should be seen but not compete
     /// with the main action above it.
     /// Used for: the quiet text button ("Leave as is").
@@ -375,6 +386,7 @@ private let ftColorSwatches: [FTColorSwatch] = [
     FTColorSwatch(name: "textOnAccent", color: FTColors.textOnAccent),
     FTColorSwatch(name: "redAccentSurface", color: FTColors.redAccentSurface),
     FTColorSwatch(name: "blue", color: FTColors.blue),
+    FTColorSwatch(name: "purple", color: FTColors.purple),
     FTColorSwatch(name: "heartZone1", color: FTColors.heartZone1),
     FTColorSwatch(name: "heartZone2", color: FTColors.heartZone2),
     FTColorSwatch(name: "heartZone3", color: FTColors.heartZone3),

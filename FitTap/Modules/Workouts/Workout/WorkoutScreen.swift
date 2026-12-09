@@ -70,6 +70,11 @@ struct WorkoutScreen: View {
             onSavePlan: screenModel.savePlan,
         )
         .navigate(to: $screenModel.destination)
+        // The workout can change while this screen sits under another, for
+        // instance when an option is adopted on the coach's brief.
+        .onChange(of: screenModel.storeRevision) {
+            screenModel.storeChanged()
+        }
         .navigationCheckpoint(WorkoutCheckpoints.addExercises) { ids in
             screenModel.addExercises(ids)
         }

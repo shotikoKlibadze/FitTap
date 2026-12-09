@@ -292,6 +292,26 @@ final class WorkoutScreenModel {
         isEditing = true
     }
 
+    /// Changes whenever a workout is saved or planned from anywhere, such as
+    /// an option adopted on the coach's brief; the screen calls
+    /// `storeChanged()` on it.
+    var storeRevision: Int { workoutStore.revision }
+
+    /// Shows the stored workout again after it changed behind this screen.
+    ///
+    /// The screen reads its workout once, when it opens, into fields of its
+    /// own. Without this, a change made elsewhere while it sits underneath
+    /// (the coach's brief is two pushes above it) wouldn't show until the
+    /// screen was closed and opened again.
+    ///
+    /// > Important: Only while reading. While editing, the fields are the
+    /// > user's unsaved draft and must not be replaced under them; they see
+    /// > the stored values when they cancel, and their own when they save.
+    func storeChanged() {
+        guard !isEditing, let storedWorkout else { return }
+        load(storedWorkout)
+    }
+
     /// Back to reading, with the stored workout's values.
     func cancelEditing() {
         if let storedWorkout {

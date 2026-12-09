@@ -27,12 +27,4 @@ enum BalanceGroup: String, CaseIterable, Sendable {
     var displayName: String {
         rawValue.capitalized
     }
-
-    /// Whether the name reads as plural ("Legs are", "Back is").
-    var isPlural: Bool {
-        switch self {
-        case .shoulders, .arms, .abs, .legs: true
-        case .chest, .back: false
-        }
-    }
 }

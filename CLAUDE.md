@@ -52,7 +52,7 @@ Most existing apps fail this user: too many fields, too many metrics, too much o
 - **Nutrition & diet** — food and diet plans folded into the same logging model.
 - **Apple Watch + Apple Health integration.**
 
-Detailed feature plans live in `Planning/` — [FeaturePlanning.md](Planning/FeaturePlanning.md) for the app and [AIFeaturePlanning.md](Planning/AIFeaturePlanning.md) for AI features, [AgentSystemPlanning.md](Planning/AgentSystemPlanning.md) for the agent setup, [SwiftDataPlanning.md](Planning/SwiftDataPlanning.md) for persistence, and [HealthKitPlanning.md](Planning/HealthKitPlanning.md) for HealthKit and live Watch sync. Check them before building or proposing a feature; they are plans, not commitments, and this document still wins on scope.
+Detailed feature plans live in `Planning/` — [FeaturePlanning.md](Planning/FeaturePlanning.md) for the app and [AIFeaturePlanning.md](Planning/AIFeaturePlanning.md) for AI features, [AgentSystemPlanning.md](Planning/AgentSystemPlanning.md) for the agent setup, [SwiftDataPlanning.md](Planning/SwiftDataPlanning.md) for persistence, [HealthKitPlanning.md](Planning/HealthKitPlanning.md) for HealthKit and live Watch sync, and [PostsPlanning.md](Planning/PostsPlanning.md) for marketing the app and its developer through LinkedIn posts. Check them before building or proposing a feature; they are plans, not commitments, and this document still wins on scope.
 
 ### Explicitly not building
 
@@ -61,17 +61,18 @@ Detailed feature plans live in `Planning/` — [FeaturePlanning.md](Planning/Fea
 
 ## 6. Engineering workflow
 
-- Compile check: `XcodeRefreshCodeIssuesInFile` on each file you edited (open the workspace once per session with `XcodeOpenWorkspace` first) — never shell `xcodebuild`. Run a full `BuildProject` only when the user asks, or when the change can't be checked per file (project or package wiring).
+- Compile check: `XcodeRefreshCodeIssuesInFile` on each file you edited (open the workspace once per session with `XcodeOpenWorkspace` first) — never shell `xcodebuild`. Run a full `BuildProject` whenever it is the better check — a change across several files, a moved or renamed type, project or package wiring — without asking first.
 - Engineering rules live in `.claude/skills/` — they load automatically when relevant.
 - Platform: **iOS 27+ only** (overrides any lower baseline elsewhere). Use iOS 27 APIs freely, including Foundation Models with the Private Cloud Compute model; no `@available` checks or fallbacks.
 - Persistence: **SwiftData**.
 - **Stage, don't commit.** After making code changes, stage them with `git add` — but never commit unless explicitly told to.
-- **Done = it compiles.** After writing code, the only verification is the per-file compile check above — nothing more: no project builds, no preview renders, no launching or simulator checks, no screenshots, no tests, unless asked. The user checks the look and behavior.
+- **Done = it compiles.** After writing code, the only verification is that it compiles — the per-file check above, or a project build — nothing more: no preview renders, no launching or simulator checks, no screenshots, no tests, unless asked. The user checks the look and behavior.
 - **No tests unless asked** — don't write or run tests unprompted (see README.md).
 - **Answer short.** Keep answers as concise as possible — a few sentences or small bullets, a tiny example only when it helps. Expand only when asked ("expand on this").
 - **Rule-making is system-building.** "Add that to the rules" means put the rule where it belongs (a skill, this file, a hook, a script, memory), not automatically here. Any change to the agent setup goes through the `skill-authoring` skill: strongest mechanism first, reusable wording.
 - **Agent terminology.** **Subagents** are the agents defined in `.claude/agents/` and run inside Claude Code. **Custom agents** are standalone agent programs built with the Claude Agent SDK. Use these two terms exactly, in answers and in files.
 - **Watch for agent-system triggers.** When work hits a trigger in [AgentSystemPlanning.md](Planning/AgentSystemPlanning.md) — branches or tickets, a second developer or agent, Linear or GitHub, CI, a backend, API keys, a second project, unattended or repeated work a custom agent could do — recommend the matching item in one line, then continue. Don't build it unasked; update the file when an item is built or dropped.
+- **Offer post ideas.** When work finishes something worth a post in [PostsPlanning.md](Planning/PostsPlanning.md) — a feature that saves taps, an AI feature, a notable SwiftUI decision, an agent-setup mechanism or fix — offer it in one line (track, working title, what to capture now), then continue. On a yes, add it to that file's idea backlog.
 - **Plain-English guides for the owner.** When a system is designed or built (persistence, navigation, DI, an AI feature, sync), make or update its colourful plain-English guide in `Guides/` and publish it as an artifact: what lives where, why, and how it's wired. Agents write the code, so the owner relies on these to remember the structure. Conventions and the link index are in [Guides/README.md](Guides/README.md); keep the index current.
 - **The agent setup is itself a deliverable.** The overall goal behind this project is in [README.md](README.md) — FitTap doubles as a reusable agentic-workflow system, so process quality counts as much as the app. A deviation from a skill is a process defect: address it without excuses, find why it happened, and fix the skill or process so it cannot recur.
 

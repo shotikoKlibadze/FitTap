@@ -15,6 +15,7 @@ struct CoachAnalysisScreen: View {
 
     var body: some View {
         CoachAnalysisView(
+            isLoading: screenModel.isLoading,
             headline: screenModel.headline,
             paragraphs: screenModel.paragraphs,
             options: screenModel.options,
@@ -22,9 +23,11 @@ struct CoachAnalysisScreen: View {
             showsAdopt: screenModel.showsAdopt,
             adoptTitle: screenModel.adoptTitle,
             canAdopt: screenModel.canAdopt,
+            isAdopting: screenModel.isAdopting,
             adoptCaption: screenModel.adoptCaption,
             onSelect: screenModel.didSelect,
-            onTapAdopt: screenModel.didTapAdopt,
+            onTapCustomField: screenModel.didTapCustomField,
+            onTapAdopt: handleAdopt,
             // Nothing to undo: leaving is all "as is" takes.
             onTapLeaveAsIs: handleBack,
         )
@@ -33,10 +36,25 @@ struct CoachAnalysisScreen: View {
             screenModel.reload()
             await screenModel.writeStory()
         }
+        // The same picker sheet workout creation uses for reps and weight.
+        .bottomSheet(item: $screenModel.customPicker, height: { _ in SetValuePickerMetrics.sheetHeight }) { context in
+            SetValuePickerScreen(context: context, onPick: screenModel.applyCustomValue)
+        }
+        // While the brief is loading the screen is only the dots: no
+        // title and no back button. Swiping from the edge still goes back.
         .appToolbar(
-            title: screenModel.title,
-            leading: AppToolbarButton(.back, action: handleBack),
+            title: screenModel.isLoading ? nil : screenModel.title,
+            leading: screenModel.isLoading ? nil : AppToolbarButton(.back, action: handleBack),
         )
+    }
+
+    /// Adopts the picked card, lets the button show that for a moment,
+    /// then goes back to the screen this one came from.
+    private func handleAdopt() {
+        Task {
+            guard await screenModel.adopt() else { return }
+            navigator.back()
+        }
     }
 
     private func handleBack() {

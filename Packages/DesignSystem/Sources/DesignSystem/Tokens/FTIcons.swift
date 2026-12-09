@@ -23,6 +23,11 @@ public enum FTIcons {
     /// The ⓘ beside something the app noticed — a suggestion's marker.
     public static let info = Image(systemName: "info.circle")
     public static let wandAndSparkles = Image(systemName: "wand.and.sparkles.inverse")
+    /// Apple's own mark for Apple Intelligence — on anything the AI does
+    /// for the user, such as the Coach button.
+    public static let appleIntelligence = Image(systemName: "apple.intelligence")
+    /// The same mark crossed out — the AI can't be used right now.
+    public static let appleIntelligenceUnavailable = Image(systemName: "apple.intelligence.badge.xmark")
     /// The app's mark — a dumbbell, as on the onboarding welcome.
     public static let dumbbell = Image(systemName: "dumbbell.fill")
     /// Heart rate, beside a live or recorded bpm.

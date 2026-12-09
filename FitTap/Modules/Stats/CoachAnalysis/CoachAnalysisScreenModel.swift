@@ -41,11 +41,28 @@ final class CoachAnalysisScreenModel {
     private(set) var paragraphs: [String] = []
     /// Empty when the suggestion doesn't move the exercise forward.
     private(set) var options: [CoachOptionItem] = []
-    /// Adopt and "Leave as is" show once there are cards to pick from.
-    var showsAdopt: Bool { !options.isEmpty }
+    /// True from the moment the screen opens until there is something to
+    /// read: the screen shows only its loading dots, with no title and no
+    /// back button. It starts true so the Swift brief never flashes up
+    /// before the cloud model's; `reload()` and `writeStory()` turn it off.
+    private(set) var isLoading = true
+    /// True while the cloud model's brief is still being revealed, text
+    /// first and then card by card.
+    private(set) var isRevealing = false
 
-    /// The id of the card the Adopt button will plan; the coach's pick to
-    /// begin with.
+    /// Set to open the reps or weight picker for the Custom card; the
+    /// screen presents it as a bottom sheet and clears it when it closes.
+    var customPicker: SetValuePickerContext?
+    /// The Custom card's numbers. They start at what the user does now,
+    /// so the card is "no change" until one of them is edited.
+    private var custom: (weight: Double, reps: Int)?
+
+    /// The button under the cards shows once every card is on screen.
+    var showsAdopt: Bool { !options.isEmpty && !isRevealing }
+
+    /// The id of the card the Adopt button will plan. Nil until the user
+    /// picks one: no card starts selected, not even the recommended one,
+    /// so adopting is always the user's own choice.
     private(set) var selected: String?
     /// What the last Adopt did, in a sentence; nil before it, and again once
     /// another card is picked.
@@ -71,6 +88,13 @@ final class CoachAnalysisScreenModel {
 
     @ObservationIgnored private var plans: [ProgressionOption] = []
 
+    /// The latest snapshot of the brief the cloud model is writing, which
+    /// `reveal()` shows a little at a time.
+    @ObservationIgnored private var arrived: Brief?
+    /// Whether the model has finished writing, and whether it failed.
+    @ObservationIgnored private var streamEnded = false
+    @ObservationIgnored private var streamFailed = false
+
     /// The cloud model that writes the analysis.
     private let model: CoachCloudModelChoice
     /// "Coach's brief", or the model's name when one was picked on the way
@@ -95,6 +119,9 @@ final class CoachAnalysisScreenModel {
     /// isn't what the user does already. The button then adopts; otherwise
     /// it leaves things as they are.
     var canAdopt: Bool {
+        // Adopting makes the card "what the user does now" at once; the
+        // button stays an Adopt button until its spinner is done.
+        if isAdopting { return true }
         guard let option = selectedOption, canPlan, let weight = option.weight, let reps = option.reps else { return false }
         return !isCurrent(weight: weight, reps: reps)
     }
@@ -110,7 +137,10 @@ final class CoachAnalysisScreenModel {
     var adoptCaption: String {
         if let adoptedNote { return adoptedNote }
         guard canPlan else { return "Adopting isn't available for this kind of exercise yet." }
-        guard let option = selectedOption, let weight = option.weight, let reps = option.reps else {
+        guard let option = selectedOption else {
+            return "Pick an option to adopt it, or leave things as they are."
+        }
+        guard let weight = option.weight, let reps = option.reps else {
             return "This choice has no weight and reps to plan."
         }
         if isCurrent(weight: weight, reps: reps) {
@@ -140,6 +170,9 @@ final class CoachAnalysisScreenModel {
     func reload() {
         let history = statsStore.history(ofExercise: exerciseID)
         current = currentPlan(latest: history.first)
+        if custom == nil {
+            custom = current
+        }
         guard let suggestion = CoachEngine().suggestion(for: history) else {
             // The rules have nothing to say: too few sessions, or a kind of
             // exercise they don't cover (bodyweight, holds, mixed weights).
@@ -160,6 +193,9 @@ final class CoachAnalysisScreenModel {
         let lastTime = [lastSession(history.first)].compactMap { $0 }
         let topReps = history.topReps
         options = plans.map { item(for: $0, recommended: recommended, topReps: topReps) }
+        if !options.isEmpty, let customItem {
+            options.append(customItem)
+        }
 
         // The next step may already be in the plan (adopted here before, or
         // set by hand): say so instead of offering it again.
@@ -173,8 +209,10 @@ final class CoachAnalysisScreenModel {
             paragraphs = ["\(exerciseName) is already planned at \(load(plannedAhead.weight)) × \(plannedAhead.reps) in \(plannedAhead.workoutName). Go get it; the coach looks again once it's logged."]
                 + lastTime
                 + ["Want a different step? Pick it and adopt it:"]
-            let planned = options.first { $0.weight == plannedAhead.weight && $0.reps == plannedAhead.reps }
-            selected = planned?.id ?? id(of: recommended)
+            // Nothing is picked for the user; they pick, or leave it.
+            if selectedOption == nil {
+                selected = nil
+            }
             adoptedNote = nil
             story = nil
             return
@@ -184,45 +222,157 @@ final class CoachAnalysisScreenModel {
         let swiftParagraphs = [text.message] + lastTime
         show(swiftParagraphs)
         story = facts(for: history)
+        // Nothing is picked for the user; a pick made before a reload stays.
         if selectedOption == nil {
-            selected = plans.isEmpty ? nil : id(of: recommended)
+            selected = nil
         }
     }
 
-    /// Has the cloud model write the brief `reload()` built, showing it
-    /// as it grows. Returns at once when there is no cloud model or this
-    /// brief keeps its Swift text, and says which in the debug console.
+    /// Has the cloud model write the brief `reload()` built, and reveals
+    /// it in order. Without a cloud model, or for a brief that keeps its
+    /// Swift text, it only ends the loading state; the reason is printed
+    /// to the debug console.
     ///
-    /// Swift's brief is cleared first, so the reader doesn't start on one
-    /// and have it replaced a second later: the headline becomes "Pick
-    /// your path", then the analysis arrives, then the three cards. If the
-    /// model fails, `reload()` puts Swift's brief back.
+    /// Two things run side by side here. One listens to the model and
+    /// keeps the latest snapshot of what it has written; the other
+    /// (`reveal()`) puts that on screen at a pace a person can follow. They
+    /// are kept apart because the model may deliver the whole brief in one
+    /// piece, and the screen should still build up step by step.
+    ///
+    /// If the model fails, `reload()` puts Swift's brief back.
     func writeStory() async {
         guard let story else {
             debugPrint("not asking the cloud model: this brief keeps its Swift text (too few sessions, or the next step is already planned)")
+            isLoading = false
             return
         }
         guard coachAI.writesBrief else {
             debugPrint("not asking the cloud model: \(coachAI.briefUnavailableNote ?? "none available")")
+            isLoading = false
             return
         }
+        isLoading = true
+        isRevealing = true
         headline = "Pick your path"
         paragraphs = []
         options = []
         selected = nil
         adoptedNote = nil
+        arrived = nil
+        streamEnded = false
+        streamFailed = false
+
+        async let revealing: Void = reveal()
         do {
             for try await brief in coachAI.brief(for: story, model: model) {
-                paragraphs = [brief.analysis]
-                options = brief.choices.map { item(for: $0) }
-                // The model's pick comes first; start on it.
-                if selected == nil {
-                    selected = options.first?.id
-                }
+                arrived = brief
             }
         } catch {
-            reload()
+            streamFailed = true
         }
+        streamEnded = true
+        await revealing
+    }
+
+    /// Puts the model's brief on screen in reading order, whatever order
+    /// and speed it arrives in:
+    ///
+    /// 1. Nothing but the loading dots until the analysis has its first
+    ///    words.
+    /// 2. The analysis, written out a few letters at a time. It never gets
+    ///    ahead of what has arrived, and it catches up when the text comes
+    ///    all at once.
+    /// 3. Once the analysis is complete and fully written out, the cards,
+    ///    one at a time with a pause between them. A card waits until the
+    ///    model has finished it, so it never appears half-filled. The first
+    ///    card is the recommended one. None starts selected.
+    /// 4. Last, the button under the cards (`showsAdopt`).
+    private func reveal() async {
+        var written = 0
+        defer { isRevealing = false }
+        while !Task.isCancelled {
+            if streamFailed {
+                // Swift's brief, exactly as it would have been without a model.
+                reload()
+                isLoading = false
+                return
+            }
+            guard let arrived, !arrived.analysis.isEmpty else {
+                if streamEnded { isLoading = false; return }
+                try? await Task.sleep(for: .milliseconds(50))
+                continue
+            }
+            isLoading = false
+
+            let analysis = arrived.analysis
+            if written < analysis.count {
+                written = min(analysis.count, written + 3)
+                paragraphs = [String(analysis.prefix(written))]
+                try? await Task.sleep(for: .milliseconds(16))
+                continue
+            }
+            // The analysis is finished once the model has moved on to the
+            // choices, or stopped.
+            guard !arrived.choices.isEmpty || streamEnded else {
+                try? await Task.sleep(for: .milliseconds(30))
+                continue
+            }
+
+            let next = options.count
+            // A choice is finished once the model has started the one
+            // after it, or stopped.
+            let isFinished = arrived.choices.count > next + 1 || streamEnded
+            if next < arrived.choices.count, isFinished {
+                try? await Task.sleep(for: .milliseconds(next == 0 ? 250 : 450))
+                options.append(item(for: arrived.choices[next]))
+                continue
+            }
+            if streamEnded, next >= arrived.choices.count {
+                // The user's own card comes last, after the coach's.
+                try? await Task.sleep(for: .milliseconds(450))
+                if let customItem {
+                    options.append(customItem)
+                    try? await Task.sleep(for: .milliseconds(450))
+                }
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+    }
+
+    /// Opens the picker for one of the Custom card's values, starting on
+    /// its current number. The picker is the one workout creation uses; it
+    /// is told about the exercise only, since no particular set is edited.
+    func didTapCustomField(_ kind: CoachOptionField.Kind) {
+        guard let custom else { return }
+        customPicker = SetValuePickerContext(
+            field: kind == .reps ? .reps : .weight,
+            workoutExerciseID: exerciseID,
+            setID: nil,
+            exerciseName: exerciseName,
+            setNumber: nil,
+            exerciseKind: exercise?.kind ?? .weightlifting,
+            loadMode: exercise?.loadMode,
+            currentValue: kind == .reps ? Double(custom.reps) : custom.weight,
+        )
+    }
+
+    /// Takes the value picked in the sheet into the Custom card and picks
+    /// that card, since setting a number on it means wanting it.
+    func applyCustomValue(_ edit: SetValueEdit) {
+        customPicker = nil
+        guard var custom else { return }
+        switch edit.field {
+        case .reps: custom.reps = Int(edit.value)
+        case .weight: custom.weight = edit.value
+        case .duration, .speed, .holdTime: return
+        }
+        self.custom = custom
+        if let customItem, let index = options.firstIndex(where: { $0.id == customItem.id }) {
+            options[index] = customItem
+        }
+        selected = customItem?.id
+        adoptedNote = nil
     }
 
     func didSelect(_ id: String) {
@@ -231,16 +381,32 @@ final class CoachAnalysisScreenModel {
         adoptedNote = nil
     }
 
-    /// Plans the picked card into every workout with this exercise. From
-    /// then on that card is what the exercise is planned at, so Adopt goes
-    /// quiet until another is picked.
-    func didTapAdopt() {
-        guard canAdopt, let option = selectedOption, let weight = option.weight, let reps = option.reps else { return }
+    /// True for the moment after Adopt is tapped, while the button shows
+    /// its spinner.
+    private(set) var isAdopting = false
+
+    /// Plans the picked card into every workout with this exercise, then
+    /// waits a moment so the button can show that something happened.
+    ///
+    /// The workouts are changed straight away; the wait is only for the
+    /// eye. A tap that changed the plan and instantly threw the screen
+    /// away would leave the user unsure whether it took.
+    ///
+    /// - Returns: true when the card was adopted and the screen should now
+    ///   close; false when there was nothing to adopt.
+    func adopt() async -> Bool {
+        guard !isAdopting, canAdopt, let option = selectedOption, let weight = option.weight, let reps = option.reps else {
+            return false
+        }
+        isAdopting = true
+        defer { isAdopting = false }
         let names = workoutStore.plan(exercise: exerciseID, weight: weight, reps: reps)
         current = (weight, reps)
         adoptedNote = names.isEmpty
             ? "No workout has \(exerciseName) right now, so nothing changed."
             : "\(exerciseName) is now \(load(weight)) × \(reps) in \(names.formatted(.list(type: .and)))."
+        try? await Task.sleep(for: .seconds(1.2))
+        return true
     }
 
     /// What the user does now: the latest session's weight and reps. When
@@ -255,15 +421,6 @@ final class CoachAnalysisScreenModel {
             return nil
         }
         return (first.weight, first.reps)
-    }
-
-    /// The card id of one of Swift's options: A, B, C in their fixed order.
-    private func id(of kind: ProgressionOptionKind) -> String {
-        switch kind {
-        case .loadJump: "A"
-        case .holdReps: "B"
-        case .repClimb: "C"
-        }
     }
 
     // MARK: - Wording
@@ -320,6 +477,29 @@ final class CoachAnalysisScreenModel {
         let missed = log.missedSetCount
         let outcome = missed == 0 ? "nothing missed" : "\(missed) missed"
         return "Last time: \(load(weight)), \(log.sets.count) × \(log.targetReps), \(outcome)."
+    }
+
+    /// The card for the user's own numbers: "Custom · 21.25 kg /side × 8",
+    /// with a button for reps and one for weight. Nil when the exercise's
+    /// plan can't be changed from here, or there is no weight to start
+    /// from.
+    private var customItem: CoachOptionItem? {
+        guard canPlan, let custom else { return nil }
+        return CoachOptionItem(
+            letter: "D",
+            accent: .custom,
+            title: "Custom",
+            target: "\(load(custom.weight)) × \(custom.reps)",
+            subtitle: nil,
+            detail: "Add your own:",
+            tags: [],
+            weight: custom.weight,
+            reps: custom.reps,
+            fields: [
+                CoachOptionField(kind: .reps, title: "\(custom.reps) reps"),
+                CoachOptionField(kind: .weight, title: load(custom.weight)),
+            ],
+        )
     }
 
     /// One of the model's choices as a card. Its slot decides its letter

@@ -1,16 +1,18 @@
 import Foundation
 
-/// An exercise's best set ever, ready for `ProgressChartCard`: the number
-/// ("22.5 kg × 6", "BW × 12", "1:30 min"), how the weight is meant ("per
-/// side", "per hand", or nothing), and the day it was set ("Aug 24").
+/// An exercise's best set ever, ready for `PersonalBestCard`: the number
+/// set large ("21.25", "BW + 5", "1:30"), the rest of the set beside it
+/// ("kg × 8", "× 12", "min"), how the weight is meant ("per side", "per
+/// hand", or nothing), and the day it was set ("Dec 3").
 struct PersonalBestItem: Hashable {
-    let value: String
-    let unit: String?
+    let number: String
+    let detail: String
+    let qualifier: String?
     let date: String
 }
 
 #if DEBUG
 extension PersonalBestItem {
-    static let sample = PersonalBestItem(value: "22.5 kg × 6", unit: "per side", date: "Aug 24")
+    static let sample = PersonalBestItem(number: "21.25", detail: "kg × 8", qualifier: "per side", date: "Dec 3")
 }
 #endif
