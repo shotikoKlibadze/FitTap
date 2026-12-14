@@ -19,7 +19,7 @@ final class SetValuePickerScreenModel {
         case .reps: "Select reps"
         case .weight: context.exerciseKind == .bodyweight ? "Select added weight" : "Select weight"
         case .duration: "Select duration"
-        case .speed: "Speed"
+        case .distance: "Select distance"
         case .holdTime: "Select time"
         }
     }
@@ -40,18 +40,18 @@ final class SetValuePickerScreenModel {
             case .total: return "\(name) — total"
             case nil: return name + set
             }
-        case .duration, .speed:
+        case .duration, .distance:
             return name
         }
     }
 
-    /// Preset values; speed has none — it's typed.
+    /// Preset values. Distance: the runs people usually do, in km.
     var values: [Double] {
         switch context.field {
         case .reps: Array(1...15).map(Double.init) + [20, 25, 30]
         case .weight: Array(stride(from: 2.5, through: 50, by: 2.5))
         case .duration: Array(stride(from: 5, through: 90, by: 5))
-        case .speed: []
+        case .distance: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 21.1]
         case .holdTime: [10, 15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240]
         }
     }
@@ -61,7 +61,7 @@ final class SetValuePickerScreenModel {
         case .reps: "Custom Reps"
         case .weight: context.exerciseKind == .bodyweight ? "Custom Added Weight" : "Custom Weight"
         case .duration: "Custom Duration"
-        case .speed: "Speed"
+        case .distance: "Custom Distance"
         case .holdTime: "Custom Time"
         }
     }

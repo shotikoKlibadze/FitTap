@@ -18,6 +18,7 @@ struct AddExerciseScreen: View {
             exercises: screenModel.exercises,
             selectedIDs: screenModel.selectedExerciseIDs,
             onToggleExercise: screenModel.toggleExercise,
+            onDeleteExercise: screenModel.didSwipeDelete,
             onTapCreateExercise: screenModel.didTapCreateExercise,
             onTapAdd: handleConfirm,
         )
@@ -39,6 +40,13 @@ struct AddExerciseScreen: View {
             confirmTitle: "Discard",
             cancelTitle: "Keep Editing",
             onConfirm: handleClose,
+        )
+        .appAlert(
+            isPresented: $screenModel.isConfirmingDelete,
+            title: screenModel.deleteTitle,
+            message: screenModel.deleteMessage,
+            confirmTitle: "Delete",
+            onConfirm: screenModel.confirmDelete,
         )
     }
 

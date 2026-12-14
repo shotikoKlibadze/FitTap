@@ -36,9 +36,9 @@ struct WorkoutSessionView: View {
     /// (workout exercise id, set id)
     let onTapReps: (UUID, UUID) -> Void
     let onTapWeight: (UUID, UUID) -> Void
-    /// Cardio duration / speed pill tapped for the workout exercise with this id.
+    /// Cardio duration / distance pill tapped for the workout exercise with this id.
     let onTapDuration: (UUID) -> Void
-    let onTapSpeed: (UUID) -> Void
+    let onTapDistance: (UUID) -> Void
     /// The ✦ button on an exercise card, with the exercise's catalog id.
     let onTapSuggestion: (UUID) -> Void
     /// An exercise swiped away (or its last set removed) while editing.
@@ -177,7 +177,7 @@ struct WorkoutSessionView: View {
                     onTapReps: { setID in onTapReps(workoutExercise.id, setID) },
                     onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                     onTapDuration: { onTapDuration(workoutExercise.id) },
-                    onTapSpeed: { onTapSpeed(workoutExercise.id) },
+                    onTapDistance: { onTapDistance(workoutExercise.id) },
                     onTapSuggestion: { onTapSuggestion(workoutExercise.exerciseID) },
                     onRated: { scrollPast(workoutExercise.id, with: scroller) },
                 )
@@ -208,7 +208,7 @@ struct WorkoutSessionView: View {
                         onTapReps: { setID in onTapReps(workoutExercise.id, setID) },
                         onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                         onTapDuration: { onTapDuration(workoutExercise.id) },
-                        onTapSpeed: { onTapSpeed(workoutExercise.id) },
+                        onTapDistance: { onTapDistance(workoutExercise.id) },
                         onTapSuggestion: { onTapSuggestion(workoutExercise.exerciseID) },
                         onRemoveExercise: { onRemoveExercise(workoutExercise.id) },
                     )
@@ -334,7 +334,7 @@ private struct WorkoutSessionViewPreviewHost: View {
             onTapReps: { _, _ in },
             onTapWeight: { _, _ in },
             onTapDuration: { _ in },
-            onTapSpeed: { _ in },
+            onTapDistance: { _ in },
             onTapSuggestion: { _ in },
             onRemoveExercise: { id in exercises.removeAll { $0.id == id } },
             onTapAddExercise: {},

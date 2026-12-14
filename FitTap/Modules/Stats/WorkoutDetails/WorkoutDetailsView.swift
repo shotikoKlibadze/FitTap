@@ -1,19 +1,23 @@
 import DesignSystem
 import SwiftUI
 
-/// A finished workout: its name with a dot in its colour, when it ran, the
-/// hero card with its time, heart rate, calories and effort, a run's time
-/// in each heart-rate zone, and one card for each new best set in it, with
-/// the coach's note. The exercises come
-/// later, below.
+/// A finished workout: its name with a dot in its colour and when it ran.
+/// A strength workout then shows tiles of its duration, sets, volume and
+/// new bests, and its exercises in one list with their sets on a line
+/// each. A cardio workout shows the run instead: the distance large with
+/// time, heart rate, calories and effort, three speed tiles, and a table
+/// of the time and speed in each heart-rate zone. Last, the new bests in a
+/// list of their own, each with what got better.
 struct WorkoutDetailsView: View {
     let name: String
     let color: Color
     /// "Fri, Oct 31 · 18:10 – 19:02".
     let dateLine: String
-    let hero: WorkoutHeroItem
-    /// A run's time in each zone; empty hides the section.
-    let zoneRows: [HeartRateZoneRow]
+    let tiles: [WorkoutStatTile]
+    let exercises: [WorkoutExerciseLogItem]
+    /// A cardio workout's numbers; nil for strength, which shows tiles and
+    /// exercises instead.
+    let run: RunDetailsItem?
     let newBests: [NewBestItem]
 
     var body: some View {
@@ -35,21 +39,40 @@ struct WorkoutDetailsView: View {
                         .foregroundStyle(FTColors.textSecondary)
                         .monospacedDigit()
                 }
-                WorkoutHeroCard(item: hero, color: color)
-                if !zoneRows.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionHeader(title: "Heart Rate Zones")
-                            .frame(minHeight: 30)
-                        HeartRateZoneList(rows: zoneRows)
+                if let run {
+                    RunHeroCard(item: run, color: color)
+                    if !run.speeds.isEmpty {
+                        RunSpeedTiles(speeds: run.speeds)
+                    }
+                    if !run.zones.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            SectionHeader(title: "Zones and speed")
+                                .frame(minHeight: 30)
+                            ZoneSpeedTable(zones: run.zones)
+                        }
+                    }
+                } else {
+                    WorkoutStatGrid(tiles: tiles, color: color)
+                }
+                if run == nil, !exercises.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .firstTextBaseline) {
+                            SectionHeader(title: "Exercises")
+                            Spacer(minLength: 8)
+                            Text("\(exercises.count)")
+                                .font(FTFonts.subheadline)
+                                .foregroundStyle(FTColors.textSecondary)
+                                .monospacedDigit()
+                        }
+                        .frame(minHeight: 30)
+                        WorkoutExerciseList(items: exercises)
                     }
                 }
                 if !newBests.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeader(title: newBests.count == 1 ? "New best" : "New bests")
                             .frame(minHeight: 30)
-                        ForEach(newBests) { item in
-                            NewBestCard(item: item)
-                        }
+                        NewBestList(items: newBests)
                     }
                 }
             }
@@ -63,26 +86,20 @@ struct WorkoutDetailsView: View {
 
 #if DEBUG
 private struct WorkoutDetailsViewPreviewHost: View {
-    @State private var hasWatch = true
-
-    private let zoneRows = [
-        HeartRateZoneRow(zone: 1, range: "<137", time: 1226),
-        HeartRateZoneRow(zone: 2, range: "138–148", time: 595),
-        HeartRateZoneRow(zone: 3, range: "149–159", time: 343),
-        HeartRateZoneRow(zone: 4, range: "160–170", time: 590),
-        HeartRateZoneRow(zone: 5, range: "171+", time: 63),
-    ]
+    /// Tap to switch between a strength workout and a run.
+    @State private var isRun = false
 
     var body: some View {
         WorkoutDetailsView(
-            name: "Push Day",
+            name: isRun ? "Indoor Run" : "Push Day",
             color: .pink,
             dateLine: "Fri, Oct 31 · 18:10 – 19:02",
-            hero: hasWatch ? .sample : .timeOnly,
-            zoneRows: hasWatch ? zoneRows : [],
-            newBests: NewBestItem.samples,
+            tiles: WorkoutStatTile.samples,
+            exercises: WorkoutExerciseLogItem.samples,
+            run: isRun ? .sample : nil,
+            newBests: isRun ? [] : NewBestItem.samples,
         )
-        .onTapGesture { hasWatch.toggle() }
+        .onTapGesture { isRun.toggle() }
     }
 }
 

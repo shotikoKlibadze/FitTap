@@ -84,16 +84,15 @@ enum ExerciseData {
 
     // MARK: - Cardio
 
+    /// Running, the one cardio exercise that logs a distance.
+    static let runningID = UUID(uuidString: "AF01A92B-86DD-4F62-A665-35E462E30C62")!
+
+    /// Only running and sparring for now. Sparring keeps the id the old
+    /// "Boxing" built-in had, so workouts that used it carry on. The other
+    /// cardio built-ins were dropped on 2026-12-10; the seed hides their
+    /// rows, so history still finds them by id.
     private static let cardio: [Exercise] = [
-        Exercise(id: UUID(uuidString: "AF01A92B-86DD-4F62-A665-35E462E30C62")!, name: "Running", kind: .cardio, equipment: .bodyweight),
-        Exercise(id: UUID(uuidString: "F715B090-24BE-4D89-B50C-A0910E6BAC28")!, name: "Walking", kind: .cardio, equipment: .bodyweight),
-        Exercise(id: UUID(uuidString: "59F09B45-7E46-4B06-BA85-B98974FD0286")!, name: "Jump Rope", kind: .cardio, equipment: .other),
-        Exercise(id: UUID(uuidString: "6DA83C79-C2D3-4766-81C0-433322FA7227")!, name: "Cycling", kind: .cardio, equipment: .machine),
-        Exercise(id: UUID(uuidString: "0D6C9751-94AA-4ABC-AEB6-F66C2BDADC0E")!, name: "Rowing", kind: .cardio, equipment: .machine),
-        Exercise(id: UUID(uuidString: "88C8BA09-60FD-4BD6-83F4-6827C3BA3077")!, name: "Elliptical", kind: .cardio, equipment: .machine),
-        Exercise(id: UUID(uuidString: "91BD7F41-0567-42C4-A853-AC9036DFC1C2")!, name: "Stair Climber", kind: .cardio, equipment: .machine),
-        Exercise(id: UUID(uuidString: "E22FF97F-9A92-4293-8AEF-A9722B1F4DDA")!, name: "Swimming", kind: .cardio, equipment: .bodyweight),
-        Exercise(id: UUID(uuidString: "50EC8B52-2B57-4FC3-8753-C771AC9972F7")!, name: "Boxing", kind: .cardio, equipment: .other),
-        Exercise(id: UUID(uuidString: "7131C2CC-248A-4660-985A-B2AD36664253")!, name: "MMA", kind: .cardio, equipment: .other),
+        Exercise(id: runningID, name: "Running", kind: .cardio, equipment: .bodyweight),
+        Exercise(id: UUID(uuidString: "50EC8B52-2B57-4FC3-8753-C771AC9972F7")!, name: "Sparring", kind: .cardio, equipment: .other),
     ]
 }

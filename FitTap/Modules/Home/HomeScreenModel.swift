@@ -166,15 +166,17 @@ final class HomeScreenModel {
         sessionStore.remove(id: id)
     }
 
-    /// Opens the session's workout. Planned and missed ones can still move to
-    /// another day; a done one can't.
+    /// Opens the session. A finished one opens the same details History
+    /// shows; a planned or missed one opens its workout, which can still
+    /// move to another day.
     func didTapSession(id: UUID) {
         guard let session = sessionStore.sessions.first(where: { $0.id == id }) else { return }
-        let source: WorkoutScreenSource = switch session.status {
-        case .planned, .missed: .plannedSession(session.id)
-        case .done: .finishedSession(session.id)
+        switch session.status {
+        case .planned, .missed:
+            destination = .workout(session.workout.id, .plannedSession(session.id))
+        case .done:
+            destination = .workoutDetails(sessionID: session.id)
         }
-        destination = .workout(session.workout.id, source)
     }
 
     // MARK: - Helpers

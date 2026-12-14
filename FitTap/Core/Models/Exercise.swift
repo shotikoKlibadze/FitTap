@@ -13,6 +13,9 @@ struct Exercise: Identifiable, Hashable, Codable, Sendable {
     var mainMuscleGroup: MuscleGroup?
     var secondaryMuscleGroup: MuscleGroup?
 
+    /// Logs a distance as well as a time: running only, for now.
+    var tracksDistance: Bool { id == ExerciseData.runningID }
+
     init(
         id: UUID = UUID(),
         name: String,
@@ -44,6 +47,7 @@ extension Exercise {
     )
 
     static let sampleCardio = Exercise(
+        id: ExerciseData.runningID,
         name: "Running",
         kind: .cardio,
         equipment: .bodyweight,

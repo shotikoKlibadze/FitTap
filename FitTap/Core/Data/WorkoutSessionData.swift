@@ -34,7 +34,6 @@ enum WorkoutSessionData {
                 for index in workout.exercises.indices where workout.exercises[index].cardio != nil {
                     workout.exercises[index].cardio = CardioEntry(
                         duration: minutes * 60,
-                        speedKmh: kilometers / (minutes / 60),
                         distanceMeters: kilometers * 1000,
                         startedAt: start,
                     )

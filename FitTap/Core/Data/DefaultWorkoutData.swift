@@ -5,7 +5,7 @@ import Foundation
 /// user's to edit or delete like any other — nothing puts them back.
 ///
 /// Fixed ids, so seeding never adds one twice. Weights are where Shota's
-/// training stood on Nov 2, 2026 (the last session in `Planning/SeedHistory.md`);
+/// training stood on Nov 2, 2026 (the last session in `FeaturePlans/SeedHistory.md`);
 /// bodyweight moves have none.
 enum DefaultWorkoutData {
     static let templates: [WorkoutTemplate] = [chestDay, backDay, shoulderDay, limbsDay]

@@ -10,6 +10,8 @@ enum StatsScreenDestination: NavigationDestination {
     case history(Date)
     /// Every workout ever done — the History section's "See All".
     case allHistory
+    /// Every finished cardio session — tapping the Cardio card.
+    case cardio
 
     var body: some View {
         switch self {
@@ -17,12 +19,13 @@ enum StatsScreenDestination: NavigationDestination {
         case .progression: ProgressionScreen()
         case .history(let month): HistoryScreen(month: month)
         case .allHistory: AllHistoryScreen()
+        case .cardio: CardioSessionsScreen()
         }
     }
 
     var method: NavigationMethod {
         switch self {
-        case .exerciseProgress, .progression, .history, .allHistory: .push
+        case .exerciseProgress, .progression, .history, .allHistory, .cardio: .push
         }
     }
 }

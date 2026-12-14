@@ -19,7 +19,7 @@ final class WorkoutSessionEntity {
     /// The id of the workout this session was made from.
     var templateID: UUID = UUID()
     /// True while planned and following the workout; its `exercises` are
-    /// then empty. See Planning/SwiftDataPlanning.md, decision 3.
+    /// then empty. See FeaturePlans/SwiftDataPlanning.md, decision 3.
     var isFollowingTemplate: Bool = false
     /// The day it's planned for or was done on.
     var scheduledFor: Date = Date.now

@@ -20,6 +20,8 @@ struct StatsView: View {
     let onTapCalendarMonth: (Date) -> Void
     let onTapProgressionSeeAll: () -> Void
     let onTapProgression: (UUID) -> Void
+    /// The Cardio card and its "See All": every cardio exercise.
+    let onTapCardio: () -> Void
     let onTapBalance: (String) -> Void
 
     var body: some View {
@@ -29,8 +31,11 @@ struct StatsView: View {
                 calendarPager
                 sectionTitle("Progression", seeAllAction: onTapProgressionSeeAll)
                 StatsProgressionCard(items: progressionItems, onTap: onTapProgression)
-                sectionTitle("Cardio")
-                CardioSummaryCard(weekMinutes: cardioWeekMinutes, monthMinutes: cardioMonthMinutes)
+                sectionTitle("Cardio", seeAllAction: onTapCardio)
+                Button(action: onTapCardio) {
+                    CardioSummaryCard(weekMinutes: cardioWeekMinutes, monthMinutes: cardioMonthMinutes)
+                }
+                .buttonStyle(.press)
                 sectionTitle("Balance")
                 StatsBalanceCard(items: balanceItems, onTap: onTapBalance)
             }
@@ -135,6 +140,7 @@ private struct StatsViewPreviewHost: View {
                 onTapCalendarMonth: { _ in },
                 onTapProgressionSeeAll: {},
                 onTapProgression: { _ in },
+                onTapCardio: {},
                 onTapBalance: { _ in },
             )
             .navigationTitle("Statistics")

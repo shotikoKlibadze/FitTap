@@ -38,8 +38,8 @@ final class HistoryScreenModel {
         )
     }
 
-    /// A done workout opens its details: time, heart rate, calories,
-    /// effort. A missed one opens its plan, as on Home.
+    /// A done workout opens its details: the summary strip and a card per
+    /// exercise, as on Home. A missed one opens its plan.
     func didTapWorkout(id: UUID) {
         guard let session = sessionStore.session(id: id) else { return }
         switch session.status {

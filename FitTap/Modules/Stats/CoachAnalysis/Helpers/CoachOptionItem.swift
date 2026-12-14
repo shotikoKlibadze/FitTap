@@ -29,6 +29,24 @@ struct CoachOptionItem: Identifiable, Hashable {
     var fields: [CoachOptionField] = []
 
     var id: String { letter }
+
+    /// This card part-way through building itself on screen: its text cut
+    /// to the first `letters` letters, and its tags held back until
+    /// `showsTags`. The name, target and numbers are always there.
+    func filled(letters: Int, showsTags: Bool) -> CoachOptionItem {
+        CoachOptionItem(
+            letter: letter,
+            accent: accent,
+            title: title,
+            target: target,
+            subtitle: subtitle,
+            detail: String(detail.prefix(letters)),
+            tags: showsTags ? tags : [],
+            weight: weight,
+            reps: reps,
+            fields: fields,
+        )
+    }
 }
 
 #if DEBUG

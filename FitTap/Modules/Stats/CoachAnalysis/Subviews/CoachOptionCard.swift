@@ -82,6 +82,9 @@ private struct CoachOptionCardContent: View {
                     .font(FTFonts.subheadline)
                     .foregroundStyle(FTColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    // New letters fade in while the text is written out.
+                    .contentTransition(.opacity)
+                    .transition(.opacity)
             }
             if !item.fields.isEmpty {
                 HStack(spacing: 8) {
@@ -96,6 +99,7 @@ private struct CoachOptionCardContent: View {
                         CoachOptionTagView(tag: tag)
                     }
                 }
+                .transition(.opacity)
             }
         }
         .multilineTextAlignment(.leading)

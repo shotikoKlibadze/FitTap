@@ -2,7 +2,7 @@
 import Foundation
 
 /// TEMPORARY — Shota's training from May 4 to Nov 2, 2026, exactly as
-/// corrected in `Planning/SeedHistory.md`. `SeedHistoryImporter` reads it
+/// corrected in `FeaturePlans/SeedHistory.md`. `SeedHistoryImporter` reads it
 /// once on launch in debug builds. To change the history, edit the markdown
 /// and copy its exercise sections here again. Delete this folder once real
 /// logging has taken over.

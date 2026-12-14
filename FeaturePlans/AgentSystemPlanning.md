@@ -41,7 +41,7 @@ Due when the project starts working through branches, tickets, and more than one
 
 | Item | What changes | Why |
 |---|---|---|
-| **Personal memory → repo** | Rules that live only in one machine's auto memory (backlogs, feedback that applies to everyone) move into CLAUDE.md, skills, or `Planning/`. | Other developers and agents can't see personal memory. |
+| **Personal memory → repo** | Rules that live only in one machine's auto memory (backlogs, feedback that applies to everyone) move into CLAUDE.md, skills, or `FeaturePlans/`. | Other developers and agents can't see personal memory. |
 | **Shared vs local settings** | `.claude/settings.json` holds team hooks and permissions; personal permission tweaks move to `.claude/settings.local.json` (gitignored). | One developer's convenience must not loosen the team's guards. |
 | **Linear + GitHub MCP** | MCP servers declared in a committed `.mcp.json`; tickets link to branches and PRs. | Every agent sees the same tickets and PRs. |
 | **Branch-aware commit guard** | Commits are allowed on feature branches and still guarded on `main`; the Stop hook may expect commits instead of staged-only work there. | "Stage, don't commit" fits a solo checkout, not a branch workflow. |

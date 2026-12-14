@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 /// Bottom-sheet content for one value: a set's reps or weight, or a cardio
-/// exercise's duration or speed — at the one fixed height the sheet is sized for.
+/// exercise's duration or distance — at the one fixed height the sheet is sized for.
 struct SetValuePickerView: View {
     let field: SetValuePickerContext.Field
     let title: String
@@ -59,8 +59,20 @@ struct SetValuePickerView: View {
                     customUnit: "s",
                     label: HoldTimeFormatter.text,
                 )
-            case .speed:
-                SpeedPicker(subtitle: subtitle, text: $customText, onSet: onSaveCustom)
+            case .distance:
+                DurationPicker(
+                    subtitle: subtitle,
+                    values: values,
+                    selection: $selection,
+                    isCustom: $isCustom,
+                    customText: $customText,
+                    onSaveCustom: onSaveCustom,
+                    title: title,
+                    customTitle: customTitle,
+                    customUnit: "km",
+                    allowsDecimal: true,
+                    label: { "\(LoadDisplayFormatter.trimmed($0)) km" },
+                )
             }
         }
         .frame(height: SetValuePickerMetrics.contentHeight, alignment: .top)

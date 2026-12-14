@@ -61,7 +61,7 @@ Order inside each track is a suggestion. A post about a feature goes out only on
 | Working title | The one point | What to show |
 |---|---|---|
 | **Rules decide, the model words** | Swift rules pick the weight and reps; the model only phrases the card, and a fixed text stands in when the model can't. | A suggestion card; `CoachEngine` decision → `CoachAI.card(for:)` with its `SuggestionWording` fallback. |
-| **Watching the coach think** | Streaming structured output into SwiftUI: the cloud model fills a `@Generable` `BriefCopy`, and every `PartiallyGenerated` snapshot goes to the screen, so the analysis grows and option cards blur in and fill while the model writes. Pattern from Apple's Foundation Models trip-planner sample. | **Screen recording** of the Coach analysis screen building live; the `streamResponse(…, generating: BriefCopy.self)` loop in `CoachAI.brief(for:model:)`, `show(_:)` in `CoachAnalysisScreenModel`, the `.blurReplace` + `.animation(.easeOut, value: options)` lines in `CoachAnalysisView`. |
+| **Watching the coach think** | Streaming structured output into SwiftUI, with the screen setting the pace instead of the stream. The cloud model fills a `@Generable` `BriefCopy`; `CoachAI` turns each `PartiallyGenerated` snapshot into a plain `Brief`; the screen model reveals it in reading order: the analysis written out, then each card building itself (name, then its text typed, then its tags, growing as it fills), then the user's Custom card whole. It looks the same whether the answer trickles in or lands in one piece. Idea from Apple's Foundation Models trip-planner sample, which binds the view to the snapshots directly. | **Screen recording** of the Coach analysis screen building: dots, text, cards A–C filling in, Custom card, button. Code: the `streamResponse(…, generating: BriefCopy.self)` loop in `CoachAI.brief(for:model:)`; `reveal()` and `fillIn(_:)` in `CoachAnalysisScreenModel`; `CoachOptionItem.filled(letters:showsTags:)`; the `.contentTransition(.opacity)` and `.transition(.opacity)` lines in `CoachOptionCard`. Side-by-side with Apple's sample view holding `Itinerary.PartiallyGenerated` makes the contrast. |
 | **One door to the model** | Screens never touch a model session; swapping the model is a change in one function, `CoachCloudModel.makeSession`. | Diagram: screens → `CoachAI` → `LanguageModelSession` → on-device / cloud. |
 
 Notes for **Watching the coach think**:
@@ -99,14 +99,15 @@ Material is easiest to get the day the thing is built.
 | **Code snippets** | the code is final | The 10–20 lines that carry the idea. |
 | **Agent-setup moments** | a hook blocks something, a skill gets fixed, a deviation is found | Screenshot the block or diff, one line on why. |
 | **Debug console lines** | an AI feature runs | e.g. the `[cloud brief]` lines: first words, number check, slot check. |
-| **Numbers** | monthly | Rule text vs. Swift lines (size budget in [AgentSystemPlanning.md](AgentSystemPlanning.md)), skills, hooks, guides. |
+| **Numbers** | monthly | Rule text vs. Swift lines (size budget in [AgentSystemPlanning.md](../FeaturePlans/AgentSystemPlanning.md)), skills, hooks, guides. |
 
 Captures stay out of git; a dated folder per post on disk is enough.
 
-**Never in a capture:** API keys, `Config/Secrets.xcconfig`, the `ClaudeAPIKey` Info.plist value, real personal health data. Use seed data ([SeedHistory.md](SeedHistory.md)) for anything on screen.
+**Never in a capture:** API keys, `Config/Secrets.xcconfig`, the `ClaudeAPIKey` Info.plist value, real personal health data. Use seed data ([SeedHistory.md](../FeaturePlans/SeedHistory.md)) for anything on screen.
 
 ## Idea backlog
 
 Post ideas offered by agents during work (see CLAUDE.md §6, *Offer post ideas*) and accepted by Shota. One line each: date, track, working title, what to capture.
 
 - 2026-12-08 · AI features · *Watching the coach think* · screen recording of the Coach analysis brief streaming in.
+- 2026-12-09 · AI features · *Watching the coach think* (same post, now built) · the cards fill themselves in: name, typed text, tags. Capture the screen recording now, plus `reveal()` / `fillIn(_:)` as the code snippet.

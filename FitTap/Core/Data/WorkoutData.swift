@@ -21,8 +21,7 @@ enum WorkoutData {
         strength("Abs", color: .blue, primary: .abs,
                  "Decline Sit-Ups", "Russian Twists", "Hanging Leg Raises"),
         cardio("Easy 6 km", color: .mint, exercise: "Running", minutes: 30, kilometers: 6),
-        cardio("Sparring", color: .orange, exercise: "Boxing", minutes: 90),
-        cardio("Morning Swim", color: .cyan, exercise: "Swimming", minutes: 40, kilometers: 1.5),
+        cardio("Sparring", color: .orange, exercise: "Sparring", minutes: 90),
     ]
 
     private static func strength(

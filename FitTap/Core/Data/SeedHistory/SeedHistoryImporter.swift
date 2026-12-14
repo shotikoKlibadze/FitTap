@@ -21,7 +21,7 @@ enum SeedHistoryImporter {
         let log = parse(SeedHistoryLog.text)
         let all = strengthSessions(log.exercises)
             + cardioSessions(log.runs, exercise: "Running", workout: "Treadmill Run", key: "run", color: .mint, hour: 12, minute: 30)
-            + cardioSessions(log.mma, exercise: "MMA", workout: "MMA", key: "mma", color: .orange, hour: 19, minute: 0)
+            + cardioSessions(log.mma, exercise: "Sparring", workout: "MMA", key: "mma", color: .orange, hour: 19, minute: 0)
             + plannedSessions(log.planned)
         return all.sorted { $0.scheduledFor < $1.scheduledFor }
     }
@@ -234,7 +234,6 @@ enum SeedHistoryImporter {
             let start = time(on: line.day, hour: hour, minute: minute)
             let cardio = CardioEntry(
                 duration: line.seconds,
-                speedKmh: line.kilometers.map { $0 / (line.seconds / 3600) },
                 distanceMeters: line.kilometers.map { $0 * 1000 },
                 startedAt: start,
                 averageHeartRate: line.heartRate,

@@ -19,9 +19,6 @@ import SwiftUI
 /// bar over a slot of its own width, so nothing in the bar moves.
 struct WorkoutView: View {
     let isEditing: Bool
-    /// A finished workout: editing it works like the session screen — a
-    /// check per set and the rating — with no reordering.
-    let isLoggedWorkout: Bool
     /// "Plan" beside "Start Workout" while reading.
     let showsPlanButton: Bool
     /// "Start Workout" while reading; off for a day already done or missed.
@@ -52,9 +49,9 @@ struct WorkoutView: View {
     /// (workout exercise id, set id)
     let onTapReps: (UUID, UUID) -> Void
     let onTapWeight: (UUID, UUID) -> Void
-    /// Cardio duration / speed pill tapped for the workout exercise with this id.
+    /// Cardio duration / distance pill tapped for the workout exercise with this id.
     let onTapDuration: (UUID) -> Void
-    let onTapSpeed: (UUID) -> Void
+    let onTapDistance: (UUID) -> Void
     /// The ✦ button on an exercise card, with the exercise's catalog id.
     let onTapSuggestion: (UUID) -> Void
     let onRemoveExercise: (UUID) -> Void
@@ -305,12 +302,11 @@ struct WorkoutView: View {
     /// The exercise cards. Only an editable plan reorders, and only while
     /// editing: `.reorderable()` lifts a card on a long press even with the
     /// container disabled, and that press also cancels the edge swipe back.
-    /// So reading — and a finished workout, whose set checks need their own
-    /// long press to fail a set — use the plain list. "Add Exercise" sits
+    /// So reading uses the plain list. "Add Exercise" sits
     /// outside either.
     @ViewBuilder
     private var exerciseList: some View {
-        if isLoggedWorkout || !isEditing {
+        if !isEditing {
             VStack(spacing: 12) {
                 ForEach(exercises) { workoutExercise in
                     exerciseRow(workoutExercise)
@@ -339,15 +335,8 @@ struct WorkoutView: View {
         }
     }
 
-    /// Editing a finished workout, its cards work as they did while working
-    /// out: a check per set (tap to log, hold to fail) and no ✕ on sets.
-    private var editsLog: Bool {
-        isEditing && isLoggedWorkout
-    }
-
     /// One exercise's card, with its rating hanging underneath once every
-    /// set is completed. Reading, the rating is shown as logged; editing a
-    /// finished workout, it can be picked again.
+    /// set is completed and rated, shown as logged while reading.
     @ViewBuilder
     private func exerciseRow(_ workoutExercise: WorkoutExercise) -> some View {
         if let exercise = catalog[workoutExercise.exerciseID] {
@@ -356,26 +345,24 @@ struct WorkoutView: View {
                 ExerciseCard(
                     exercise: exercise,
                     workoutExercise: exerciseBinding,
-                    mode: editsLog ? .session : (isEditing ? .edit : .view),
-                    canAddSets: editsLog,
-                    isLogged: isLoggedWorkout,
+                    mode: isEditing ? .edit : .view,
                     onTapReps: { setID in onTapReps(workoutExercise.id, setID) },
                     onTapWeight: { setID in onTapWeight(workoutExercise.id, setID) },
                     onTapDuration: { onTapDuration(workoutExercise.id) },
-                    onTapSpeed: { onTapSpeed(workoutExercise.id) },
+                    onTapDistance: { onTapDistance(workoutExercise.id) },
                     onTapSuggestion: { onTapSuggestion(workoutExercise.exerciseID) },
                     onRemoveExercise: { onRemoveExercise(workoutExercise.id) },
                 )
                 .zIndex(1)
                 // Only for an exercise with every set completed: a failed
                 // set needs no rating.
-                if workoutExercise.allSetsCompleted, editsLog || (!isEditing && workoutExercise.effort != nil) {
+                if workoutExercise.allSetsCompleted, !isEditing, workoutExercise.effort != nil {
                     RatingStrip(
                         prompt: "How did it feel?",
                         options: Effort.ratingOptions,
                         selectedID: exerciseBinding.effort.ratingID,
                     )
-                    .allowsHitTesting(editsLog)
+                    .allowsHitTesting(false)
                     .padding(.horizontal, RatingStrip.sideInset)
                     .padding(.top, -RatingStrip.cardOverlap)
                     .transition(.opacity)
@@ -423,7 +410,6 @@ private struct WorkoutViewPreviewHost: View {
         NavigationStack {
             WorkoutView(
                 isEditing: modeIndex == 1,
-                isLoggedWorkout: false,
                 showsPlanButton: true,
                 showsStartButton: true,
                 planDayTitle: nil,
@@ -453,7 +439,7 @@ private struct WorkoutViewPreviewHost: View {
                 onTapReps: { _, _ in },
                 onTapWeight: { _, _ in },
                 onTapDuration: { _ in },
-                onTapSpeed: { _ in },
+                onTapDistance: { _ in },
                 onTapSuggestion: { _ in },
                 onRemoveExercise: { id in exercises.removeAll { $0.id == id } },
                 onTapSave: { modeIndex = 0 },

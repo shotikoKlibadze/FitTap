@@ -20,8 +20,8 @@ extension [WorkoutExercise] {
             }
         case .duration:
             self[exerciseIndex].cardio?.duration = edit.value * 60
-        case .speed:
-            self[exerciseIndex].cardio?.speedKmh = edit.value
+        case .distance:
+            self[exerciseIndex].cardio?.distanceMeters = edit.value * 1000
         }
     }
 }

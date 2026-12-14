@@ -4,7 +4,7 @@ extension [WorkoutExercise] {
     /// Appends the exercises picked in Add Exercise, in order. Each arrives
     /// with one starter set: 10 reps, 10 kg (no weight for bodyweight moves),
     /// or a one-minute hold. Cardio has no sets — it arrives as 30 minutes
-    /// with no speed yet. Ids missing from `catalog` are skipped.
+    /// with no distance yet. Ids missing from `catalog` are skipped.
     mutating func add(_ ids: [UUID], from catalog: [UUID: Exercise]) {
         let start = count
         let added = ids.enumerated().compactMap { offset, id -> WorkoutExercise? in

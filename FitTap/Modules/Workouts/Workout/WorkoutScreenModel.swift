@@ -78,17 +78,9 @@ final class WorkoutScreenModel {
     /// The session this was opened from on Home, whatever its state.
     private var openedSession: WorkoutSession? {
         switch source {
-        case .plannedSession(let id), .finishedSession(let id): sessionStore.session(id: id)
+        case .plannedSession(let id): sessionStore.session(id: id)
         case .library, .planning, .logging: nil
         }
-    }
-
-    /// Opened from a finished session — done, or logged for a past day.
-    /// Editing it fixes the record, as while working out: sets are checked
-    /// off, failed or unchecked and ratings changed; nothing is reordered.
-    var isLoggedWorkout: Bool {
-        guard case .finishedSession = source else { return false }
-        return true
     }
 
     /// The session this was opened from, while it's still to come (or missed).
@@ -161,7 +153,7 @@ final class WorkoutScreenModel {
         switch source {
         case .planning(let day): (day, false)
         case .logging(let day): (day, true)
-        case .library, .plannedSession, .finishedSession: nil
+        case .library, .plannedSession: nil
         }
     }
 
@@ -413,8 +405,7 @@ final class WorkoutScreenModel {
             return
         }
         if let openedSession {
-            let edited = isLoggedWorkout ? workout.dated(within: openedSession) : workout
-            sessionStore.updateWorkout(ofSession: openedSession.id, to: edited)
+            sessionStore.updateWorkout(ofSession: openedSession.id, to: workout)
             if everywhere, generalWorkout != nil {
                 workoutStore.update(workout.asPlan())
             }
@@ -521,7 +512,7 @@ final class WorkoutScreenModel {
     /// workout was never saved, so there's nothing to remove.
     func delete() {
         switch source {
-        case .plannedSession(let id), .finishedSession(let id):
+        case .plannedSession(let id):
             sessionStore.remove(id: id)
         case .library, .planning, .logging:
             guard let workoutID else { return }
@@ -557,8 +548,8 @@ final class WorkoutScreenModel {
         openCardioPicker(.duration, workoutExerciseID: workoutExerciseID)
     }
 
-    func didTapSpeed(workoutExerciseID: UUID) {
-        openCardioPicker(.speed, workoutExerciseID: workoutExerciseID)
+    func didTapDistance(workoutExerciseID: UUID) {
+        openCardioPicker(.distance, workoutExerciseID: workoutExerciseID)
     }
 
     /// The ✦ button on an exercise card opens that exercise's progress.

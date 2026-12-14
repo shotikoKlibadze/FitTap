@@ -6,6 +6,8 @@ struct AddExerciseView: View {
     let exercises: [Exercise]
     let selectedIDs: Set<UUID>
     let onToggleExercise: (UUID) -> Void
+    /// Swiped left and tapped Delete on a row.
+    let onDeleteExercise: (UUID) -> Void
     let onTapCreateExercise: () -> Void
     let onTapAdd: () -> Void
 
@@ -31,12 +33,25 @@ struct AddExerciseView: View {
                         ) {
                             onToggleExercise(exercise.id)
                         }
+                        // Swipe left to delete the exercise.
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                onDeleteExercise(exercise.id)
+                            } label: {
+                                Label { Text("Delete") } icon: { FTIcons.trash }
+                                    // Just the icon, centred; "Delete" stays for VoiceOver.
+                                    .labelStyle(.iconOnly)
+                            }
+                        }
                     }
                 }
             }
         }
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .scrollIndicators(.hidden)
+        // Swipe actions on the rows: one open at a time, closed by scrolling
+        // or a tap elsewhere.
+        .swipeActionsContainer()
         // The filter bar floats: the list scrolls under it and fades out
         // through the gradient behind it.
         .safeAreaInset(edge: .top, spacing: 16) {
@@ -111,9 +126,13 @@ struct AddExerciseView: View {
 private struct AddExerciseViewPreviewHost: View {
     @State private var filter = AddExerciseFilter.muscle(.chest)
     @State private var selectedIDs: Set<UUID> = []
+    @State private var deletedIDs: Set<UUID> = []
 
     private var exercises: [Exercise] {
-        ExerciseData.exercises.sorted { $0.name < $1.name }.filter(filter.includes)
+        ExerciseData.exercises
+            .filter { !deletedIDs.contains($0.id) }
+            .sorted { $0.name < $1.name }
+            .filter(filter.includes)
     }
 
     var body: some View {
@@ -124,6 +143,10 @@ private struct AddExerciseViewPreviewHost: View {
                 selectedIDs: selectedIDs,
                 onToggleExercise: { id in
                     if selectedIDs.contains(id) { selectedIDs.remove(id) } else { selectedIDs.insert(id) }
+                },
+                onDeleteExercise: { id in
+                    deletedIDs.insert(id)
+                    selectedIDs.remove(id)
                 },
                 onTapCreateExercise: {},
                 onTapAdd: {},

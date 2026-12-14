@@ -10,7 +10,7 @@ import SwiftData
 /// later and not at all when Xcode stops the app, and a logged set must not
 /// wait.
 ///
-/// Session rules live here, so no screen can get them wrong (Planning/
+/// Session rules live here, so no screen can get them wrong (FeaturePlans/
 /// SwiftDataPlanning.md, decision 3): a planned session follows its workout;
 /// editing it from Home or starting it gives it its own copy for good; and
 /// deleting a workout copies it into the planned sessions still following
@@ -49,6 +49,20 @@ final class SwiftDataManager {
         fetch(FetchDescriptor<ExerciseEntity>(sortBy: [SortDescriptor(\.name)])).compactMap(\.exercise)
     }
 
+    /// The exercises the user deleted from the list (`ExerciseEntity.isHidden`).
+    func hiddenExerciseIDs() -> Set<UUID> {
+        Set(fetch(FetchDescriptor<ExerciseEntity>(predicate: #Predicate { $0.isHidden })).map(\.id))
+    }
+
+    /// Takes the exercise off the list for good. Its row stays, so logged
+    /// workouts and stats that use it still show its name.
+    func hideExercise(id: UUID) {
+        guard let row = exerciseRow(id: id) else { return }
+        row.isHidden = true
+        persist()
+        exercisesRevision += 1
+    }
+
     /// Inserts or updates the exercise with this id.
     func save(_ exercise: Exercise) {
         let row = exerciseRow(id: exercise.id) ?? insert(ExerciseEntity(id: exercise.id))
@@ -59,7 +73,9 @@ final class SwiftDataManager {
 
     /// Copies every built-in from `ExerciseData` into the database: inserts
     /// the ones that are missing and refreshes the rest, so an update can add
-    /// or correct built-ins. Cheap and safe on every launch.
+    /// or correct built-ins. A built-in the catalog no longer has is hidden,
+    /// not deleted, so workouts that used it still show its name. Cheap and
+    /// safe on every launch.
     private func seedBuiltInExercises() {
         let rows = Dictionary(
             fetch(FetchDescriptor<ExerciseEntity>()).map { ($0.id, $0) },
@@ -69,6 +85,10 @@ final class SwiftDataManager {
             let row = rows[exercise.id] ?? insert(ExerciseEntity(id: exercise.id))
             row.update(from: exercise)
             row.isBuiltIn = true
+        }
+        let catalogIDs = Set(ExerciseData.exercises.map(\.id))
+        for row in rows.values where row.isBuiltIn && !catalogIDs.contains(row.id) {
+            row.isHidden = true
         }
         persist()
     }
@@ -280,7 +300,8 @@ final class SwiftDataManager {
         .sorted { $0.date > $1.date }
     }
 
-    /// Every cardio effort from a session that ended in `start..<end`.
+    /// Every cardio effort from a cardio session that ended in `start..<end`.
+    /// A run inside a strength workout doesn't count as cardio.
     func cardioEntries(from start: Date, to end: Date) -> [LoggedCardio] {
         let never = Date.distantPast
         let rows = fetch(FetchDescriptor<WorkoutExerciseEntity>(predicate: #Predicate { entry in
@@ -289,8 +310,19 @@ final class SwiftDataManager {
                 && (entry.session?.endedAt ?? never) < end
         }))
         return rows.compactMap { row in
-            guard let duration = row.cardioDuration, let date = row.session?.endedAt else { return nil }
-            return LoggedCardio(exerciseID: row.exerciseID, duration: duration, distanceMeters: row.cardioDistanceMeters, date: date)
+            guard let session = row.session,
+                  session.typeRaw == WorkoutType.cardio.rawValue,
+                  let duration = row.cardioDuration,
+                  let date = session.endedAt
+            else { return nil }
+            return LoggedCardio(
+                id: row.id,
+                sessionID: session.id,
+                exerciseID: row.exerciseID,
+                duration: duration,
+                distanceMeters: row.cardioDistanceMeters,
+                date: date,
+            )
         }
     }
 
@@ -350,7 +382,7 @@ final class SwiftDataManager {
                 fatalError("The database couldn't be created: \(error)")
             }
             #else
-            // ⚠️ Release behaviour is still open (Planning/SwiftDataPlanning.md §3).
+            // ⚠️ Release behaviour is still open (FeaturePlans/SwiftDataPlanning.md §3).
             fatalError("The database couldn't be opened: \(error)")
             #endif
         }

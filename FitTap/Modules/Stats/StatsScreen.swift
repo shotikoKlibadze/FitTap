@@ -21,6 +21,7 @@ struct StatsScreen: View {
             onTapCalendarMonth: screenModel.didTapCalendarMonth,
             onTapProgressionSeeAll: screenModel.didTapProgressionSeeAll,
             onTapProgression: { screenModel.didTapProgression(id: $0) },
+            onTapCardio: screenModel.didTapCardio,
             onTapBalance: { screenModel.didTapBalance(id: $0) },
         )
         .navigate(to: $screenModel.destination)

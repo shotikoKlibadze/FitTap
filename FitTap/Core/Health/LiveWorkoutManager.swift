@@ -99,6 +99,53 @@ final class LiveWorkoutManager: NSObject {
                 self?.receive(message)
             }
         }
+        recoverLeftoverSession()
+    }
+
+    // MARK: - Recovering
+
+    /// A recording this phone started outlives the app: if the app was
+    /// closed mid-workout (or stopped from Xcode), iOS keeps the HealthKit
+    /// session running, shows the workout icon in the Dynamic Island, and
+    /// relaunches the app to take it back. Without this, nothing owns that
+    /// session and the icon stays until the phone restarts.
+    ///
+    /// When a workout is still going in the store, the recording is picked
+    /// up again and carries on. When none is, the recording belongs to
+    /// nothing: it is thrown away and the session ended.
+    private func recoverLeftoverSession() {
+        healthStore.recoverActiveWorkoutSession { [weak self] recovered, error in
+            nonisolated(unsafe) let recovered = recovered
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                guard let recovered else {
+                    if let error { self.log.info("recover: nothing to recover (\(error.localizedDescription))") }
+                    return
+                }
+                self.recover(recovered)
+            }
+        }
+    }
+
+    private func recover(_ recovered: HKWorkoutSession) {
+        let builder = recovered.associatedWorkoutBuilder()
+        let live = sessionStore.sessions.first { $0.startedAt != nil && $0.endedAt == nil }
+        guard let live, session == nil, sessionID == nil || sessionID == live.id else {
+            log.info("recover: a leftover recording with no workout going on, ending it")
+            builder.discardWorkout()
+            recovered.end()
+            return
+        }
+        log.info("recover: picking up the recording of \(live.id)")
+        recovered.delegate = self
+        builder.delegate = self
+        builder.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: recovered.workoutConfiguration)
+        session = recovered
+        self.builder = builder
+        if sessionID == nil {
+            sessionID = live.id
+            follow(live.id)
+        }
     }
 
     // MARK: - Starting

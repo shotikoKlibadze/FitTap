@@ -22,6 +22,8 @@ final class WorkoutExerciseEntity {
 
     /// Cardio, present when `cardioDuration` is set. See `CardioEntry`.
     var cardioDuration: Double?
+    /// Retired 2026-12-10 with speed on cardio; nothing reads or writes it.
+    /// Kept so existing stores still open against this schema.
     var cardioSpeedKmh: Double?
     var cardioDistanceMeters: Double?
     var cardioCount: Int?
@@ -29,6 +31,12 @@ final class WorkoutExerciseEntity {
     var cardioAverageHeartRate: Double?
     var cardioZoneSeconds: [Double]?
     var cardioZoneLowerBounds: [Double]?
+    var cardioZoneMeters: [Double]?
+    var cardioActiveEnergy: Double?
+    /// `CardioEntry.timeline` as JSON: a few hundred samples on a long run.
+    /// Stored as data so the shape of a sample can change without a
+    /// schema change.
+    @Attribute(.externalStorage) var cardioTimelineData: Data?
 
     var template: WorkoutTemplateEntity?
     var session: WorkoutSessionEntity?

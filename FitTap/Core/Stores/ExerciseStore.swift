@@ -10,10 +10,19 @@ import Foundation
 final class ExerciseStore {
     @ObservationIgnored @Injected(\.swiftDataManager) private var database
 
+    /// Every exercise, deleted ones too: logged workouts still look them up.
     private(set) var exercises: [Exercise] = []
+    /// The ones the user deleted from the list.
+    private(set) var deletedIDs: Set<UUID> = []
 
     init() {
         exercises = database.exercises()
+        deletedIDs = database.hiddenExerciseIDs()
+    }
+
+    /// The exercises to pick from: every one the user hasn't deleted.
+    var pickable: [Exercise] {
+        exercises.filter { !deletedIDs.contains($0.id) }
     }
 
     func exercise(id: UUID) -> Exercise? {
@@ -24,5 +33,12 @@ final class ExerciseStore {
     func add(_ exercise: Exercise) {
         database.save(exercise)
         exercises.append(exercise)
+    }
+
+    /// Deletes the exercise from the list to pick from. History keeps it:
+    /// workouts already logged with it still show it.
+    func delete(id: UUID) {
+        database.hideExercise(id: id)
+        deletedIDs.insert(id)
     }
 }

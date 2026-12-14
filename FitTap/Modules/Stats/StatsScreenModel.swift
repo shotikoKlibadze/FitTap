@@ -102,6 +102,11 @@ final class StatsScreenModel {
         destination = .exerciseProgress(id)
     }
 
+    /// The Cardio card, or its "See All", opens every cardio exercise.
+    func didTapCardio() {
+        destination = .cardio
+    }
+
     /// A balance tile — the muscle group detail isn't built yet.
     func didTapBalance(id: String) {}
 

@@ -28,10 +28,10 @@ All entities live in `Core/Persistence/Entities/`, one type per file. Every stor
 
 | Entity | Holds | Relationships |
 |---|---|---|
-| `ExerciseEntity` | `id`, name, kind, load mode, equipment, main and secondary muscle, `isBuiltIn` | none. Sets refer to exercises by `exerciseID`, a plain id (see below). |
+| `ExerciseEntity` | `id`, name, kind, load mode, equipment, main and secondary muscle, `isBuiltIn`, `isHidden` (deleted from the picker; the row stays for history) | none. Sets refer to exercises by `exerciseID`, a plain id (see below). |
 | `WorkoutTemplateEntity` | `id`, name, color, type, primary and secondary muscle | `exercises: [WorkoutExerciseEntity]?`, cascade |
 | `WorkoutSessionEntity` | `id`, `templateID` (the copy's id), scheduled, started and ended dates, notes, HealthKit workout id, `isFollowingTemplate`, plus the snapshot's name, color, type and muscles | `exercises: [WorkoutExerciseEntity]?`, cascade. Empty while following. |
-| `WorkoutExerciseEntity` | `id`, `exerciseID`, `order`, `effort` (Easy, Medium or Hard, stored as its raw string so stats can filter on it; empty until rated), cardio fields flattened: duration, speed, distance, count, started at. Average heart rate and indoor/outdoor (from the cardio reference run in [FeaturePlanning.md](FeaturePlanning.md)) are added with the cardio import. A run's seconds in each heart-rate zone and the zone lower bounds they were counted against are two `[Double]` columns (added 2026-12-02, pre-release so still V1). | `sets: [SetEntryEntity]?` cascade, inverse optional `template` or `session` |
+| `WorkoutExerciseEntity` | `id`, `exerciseID`, `order`, `effort` (Easy, Medium or Hard, stored as its raw string so stats can filter on it; empty until rated), cardio fields flattened: duration, distance, count, started at (speed retired 2026-12-10; its column stays unused so stores still open). Average heart rate and indoor/outdoor (from the cardio reference run in [FeaturePlanning.md](FeaturePlanning.md)) are added with the cardio import. A run's seconds in each heart-rate zone and the zone lower bounds they were counted against are two `[Double]` columns (added 2026-12-02, pre-release so still V1). The metres covered in each zone are a third (speed per zone = metres ÷ seconds), and the run's timeline — heart rate, speed and distance about every 10 s — is JSON `Data` with external storage (both added 2026-12-10). | `sets: [SetEntryEntity]?` cascade, inverse optional `template` or `session` |
 | `SetEntryEntity` | `id`, `order`, reps, weight, logged at, `failed` (attempted but not completed; stats mark the session) | inverse `workoutExercise` |
 | `ProfileEntity` | name, age, weight | none. One row, fetched or created on first use. |
 
@@ -71,7 +71,7 @@ Notes:
 - A *finished* session opened from Home still shows the general workout, not what was logged.
 - Discarding a started planned session puts it back on the plan with its own copy; it doesn't go back to following.
 - No `ProfileEntity` yet (step 10). Home still reads `ProfileData`.
-- Seeding: the built-in exercises on every launch, and Shota's four default workouts (`DefaultWorkoutData`: Chest, Back, Shoulder, Limbs Day) once per database, remembered in UserDefaults so a deleted one stays deleted. In DEBUG only, a temporary import (`Core/Data/SeedHistory/`) adds Shota's real May 4 – Nov 2 training once per database: 93 sessions from `Planning/SeedHistory.md`, with ids derived from date and workout so it never duplicates, and `SwiftDataManager.deleteSeedHistory()` to wipe it in one call. Cardio entries now store average heart rate.
+- Seeding: the built-in exercises on every launch, and Shota's four default workouts (`DefaultWorkoutData`: Chest, Back, Shoulder, Limbs Day) once per database, remembered in UserDefaults so a deleted one stays deleted. In DEBUG only, a temporary import (`Core/Data/SeedHistory/`) adds Shota's real May 4 – Nov 2 training once per database: 93 sessions from `FeaturePlans/SeedHistory.md`, with ids derived from date and workout so it never duplicates, and `SwiftDataManager.deleteSeedHistory()` to wipe it in one call. Cardio entries now store average heart rate.
 - A failed fetch logs and returns empty instead of crashing. The `#Predicate` reads in the Stats queries compile, but haven't been run yet.
 
 

@@ -33,7 +33,6 @@ struct WorkoutScreen: View {
     var body: some View {
         WorkoutView(
             isEditing: screenModel.isEditing,
-            isLoggedWorkout: screenModel.isLoggedWorkout,
             showsPlanButton: screenModel.showsPlanButton,
             showsStartButton: screenModel.showsStartButton,
             planDayTitle: screenModel.planDayTitle,
@@ -59,7 +58,7 @@ struct WorkoutScreen: View {
             onTapReps: screenModel.didTapReps,
             onTapWeight: screenModel.didTapWeight,
             onTapDuration: screenModel.didTapDuration,
-            onTapSpeed: screenModel.didTapSpeed,
+            onTapDistance: screenModel.didTapDistance,
             onTapSuggestion: screenModel.didTapSuggestion,
             onRemoveExercise: screenModel.removeExercise,
             onTapSave: handleSave,

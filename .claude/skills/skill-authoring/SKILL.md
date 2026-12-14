@@ -38,7 +38,7 @@ The agent system must stay maintainable by one person; one that outgrows the pro
 
 - Every addition names the real failure it prevents. No speculative rules.
 - Prefer deleting or tightening an existing rule over adding a new one.
-- Check the project's size budget (in this project: `Planning/AgentSystemPlanning.md` §6) before adding; if the addition crosses a limit, prune first and say so.
+- Check the project's size budget (in this project: `FeaturePlans/AgentSystemPlanning.md` §6) before adding; if the addition crosses a limit, prune first and say so.
 - A rule that never fired in months is a deletion candidate, not a keeper.
 
 ## 3. Structure a skill

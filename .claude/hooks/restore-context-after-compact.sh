@@ -11,7 +11,7 @@ echo "- Stage, don't commit: git add after every change; commit only when the us
 echo "- Done = it compiles (one build); no tests unless asked."
 echo "- Answer short."
 echo "- Apple API facts come from Knowledge/ (iOSAI, iOSHealthKit, watchOS); one code file per WWDC video."
-echo "- Feature plans live in Planning/."
+echo "- Feature plans live in FeaturePlans/."
 echo
 
 # Most recently modified staged files first, capped so a big uncommitted backlog

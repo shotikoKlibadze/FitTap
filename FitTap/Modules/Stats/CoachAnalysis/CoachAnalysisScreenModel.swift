@@ -283,10 +283,13 @@ final class CoachAnalysisScreenModel {
     ///    ahead of what has arrived, and it catches up when the text comes
     ///    all at once.
     /// 3. Once the analysis is complete and fully written out, the cards,
-    ///    one at a time with a pause between them. A card waits until the
-    ///    model has finished it, so it never appears half-filled. The first
-    ///    card is the recommended one. None starts selected.
-    /// 4. Last, the button under the cards (`showsAdopt`).
+    ///    one at a time. Each card builds itself (`fillIn(_:)`): its name
+    ///    first, then its text written out, then its tags, growing as it
+    ///    fills. A card starts once the model has finished it, so the
+    ///    writing never has to wait mid-card. The first card is the
+    ///    recommended one. None starts selected.
+    /// 4. The user's own Custom card, which appears whole.
+    /// 5. Last, the button under the cards (`showsAdopt`).
     private func reveal() async {
         var written = 0
         defer { isRevealing = false }
@@ -323,8 +326,8 @@ final class CoachAnalysisScreenModel {
             // after it, or stopped.
             let isFinished = arrived.choices.count > next + 1 || streamEnded
             if next < arrived.choices.count, isFinished {
-                try? await Task.sleep(for: .milliseconds(next == 0 ? 250 : 450))
-                options.append(item(for: arrived.choices[next]))
+                try? await Task.sleep(for: .milliseconds(next == 0 ? 250 : 350))
+                await fillIn(item(for: arrived.choices[next]))
                 continue
             }
             if streamEnded, next >= arrived.choices.count {
@@ -338,6 +341,25 @@ final class CoachAnalysisScreenModel {
             }
             try? await Task.sleep(for: .milliseconds(30))
         }
+    }
+
+    /// Puts one of the coach's cards on screen and lets it build itself:
+    /// first only its name and target, then its text a few letters at a
+    /// time, then its tags. The card grows as each part arrives.
+    private func fillIn(_ item: CoachOptionItem) async {
+        let index = options.count
+        options.append(item.filled(letters: 0, showsTags: false))
+        try? await Task.sleep(for: .milliseconds(250))
+        var written = 0
+        while written < item.detail.count, !Task.isCancelled {
+            written = min(item.detail.count, written + 3)
+            options[index] = item.filled(letters: written, showsTags: false)
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+        if !item.tags.isEmpty {
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        options[index] = item
     }
 
     /// Opens the picker for one of the Custom card's values, starting on
@@ -365,7 +387,7 @@ final class CoachAnalysisScreenModel {
         switch edit.field {
         case .reps: custom.reps = Int(edit.value)
         case .weight: custom.weight = edit.value
-        case .duration, .speed, .holdTime: return
+        case .duration, .distance, .holdTime: return
         }
         self.custom = custom
         if let customItem, let index = options.firstIndex(where: { $0.id == customItem.id }) {

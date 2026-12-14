@@ -17,13 +17,15 @@ extension WorkoutExerciseEntity {
         guard let cardioDuration else { return nil }
         return CardioEntry(
             duration: cardioDuration,
-            speedKmh: cardioSpeedKmh,
             distanceMeters: cardioDistanceMeters,
             count: cardioCount,
             startedAt: cardioStartedAt,
             averageHeartRate: cardioAverageHeartRate,
+            activeEnergy: cardioActiveEnergy,
             zoneSeconds: cardioZoneSeconds,
             zoneLowerBounds: cardioZoneLowerBounds,
+            zoneMeters: cardioZoneMeters,
+            timeline: cardioTimelineData.flatMap { try? JSONDecoder().decode([CardioSample].self, from: $0) },
         )
     }
 
@@ -33,13 +35,15 @@ extension WorkoutExerciseEntity {
         order = exercise.order
         effortRaw = exercise.effort?.rawValue
         cardioDuration = exercise.cardio?.duration
-        cardioSpeedKmh = exercise.cardio?.speedKmh
         cardioDistanceMeters = exercise.cardio?.distanceMeters
         cardioCount = exercise.cardio?.count
         cardioStartedAt = exercise.cardio?.startedAt
         cardioAverageHeartRate = exercise.cardio?.averageHeartRate
         cardioZoneSeconds = exercise.cardio?.zoneSeconds
         cardioZoneLowerBounds = exercise.cardio?.zoneLowerBounds
+        cardioZoneMeters = exercise.cardio?.zoneMeters
+        cardioActiveEnergy = exercise.cardio?.activeEnergy
+        cardioTimelineData = exercise.cardio?.timeline.flatMap { try? JSONEncoder().encode($0) }
         sets = SetEntryEntity.sync(exercise.sets, existing: sets ?? [], in: context)
     }
 

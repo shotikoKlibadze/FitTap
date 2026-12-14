@@ -63,7 +63,7 @@ struct CoachAnalysisView: View {
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(paragraph)
                         .font(FTFonts.body)
-                        .foregroundStyle(FTColors.textSecondary)
+                        .foregroundStyle(FTColors.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !options.isEmpty {
@@ -107,7 +107,8 @@ struct CoachAnalysisView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .animation(.smooth(duration: 0.25), value: adoptCaption)
             .animation(.smooth(duration: 0.25), value: canAdopt)
-            // Cards fade in one by one, then the button under them.
+            // Cards fade in one by one and grow as they fill in, then the
+            // button under them.
             .animation(.smooth(duration: 0.4), value: options)
             .animation(.smooth(duration: 0.4), value: showsAdopt)
         }

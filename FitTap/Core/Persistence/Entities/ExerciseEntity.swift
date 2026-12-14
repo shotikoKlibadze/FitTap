@@ -22,6 +22,10 @@ final class ExerciseEntity {
     var secondaryMuscleRaw: String?
     /// Copied from `ExerciseData`. Seeding keeps these in step with the code.
     var isBuiltIn: Bool = false
+    /// Deleted by the user from the exercise list. The row stays so logged
+    /// workouts and stats still find the exercise by its id; it only stops
+    /// being offered when picking, and seeding never brings it back.
+    var isHidden: Bool = false
 
     init(id: UUID) {
         self.id = id

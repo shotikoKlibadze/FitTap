@@ -1,9 +1,9 @@
 import DesignSystem
 import SwiftUI
 
-/// Time presets with "Custom…" as the escape hatch: cardio duration in
-/// minutes by default, or a hold's time when given its own title, unit and
-/// labels. Custom pushes the number entry panel in from the right;
+/// Presets with "Custom…" as the escape hatch: cardio duration in minutes
+/// by default, or a hold's time or a run's distance when given its own
+/// title, unit and labels. Custom pushes the number entry panel in from the right;
 /// its back button pops it out the same way.
 struct DurationPicker: View {
     let subtitle: String
@@ -17,6 +17,8 @@ struct DurationPicker: View {
     var customTitle = "Custom Duration"
     /// The unit typed in custom entry.
     var customUnit = "min"
+    /// Custom entry takes a decimal point (a distance like 5.5 km).
+    var allowsDecimal = false
     /// How a preset reads.
     var label: (Double) -> String = { "\(Int($0)) min" }
 
@@ -33,7 +35,7 @@ struct DurationPicker: View {
                     title: customTitle,
                     subtitle: subtitle,
                     unit: customUnit,
-                    allowsDecimal: false,
+                    allowsDecimal: allowsDecimal,
                     text: $customText,
                     onSet: onSaveCustom,
                     onDismiss: { setCustom(false) },

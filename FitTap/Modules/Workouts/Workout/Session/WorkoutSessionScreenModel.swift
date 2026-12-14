@@ -189,8 +189,8 @@ final class WorkoutSessionScreenModel {
         openCardioPicker(.duration, workoutExerciseID: workoutExerciseID)
     }
 
-    func didTapSpeed(workoutExerciseID: UUID) {
-        openCardioPicker(.speed, workoutExerciseID: workoutExerciseID)
+    func didTapDistance(workoutExerciseID: UUID) {
+        openCardioPicker(.distance, workoutExerciseID: workoutExerciseID)
     }
 
     /// The ✦ button on an exercise card opens that exercise's progress.

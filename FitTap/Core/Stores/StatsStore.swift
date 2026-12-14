@@ -60,10 +60,15 @@ final class StatsStore {
         database.exerciseHistory(exerciseID: id)
     }
 
-    /// Cardio minutes from sessions that ended in `start..<end`.
+    /// Cardio minutes from cardio sessions that ended in `start..<end`.
     func cardioMinutes(from start: Date, to end: Date) -> Int {
         let seconds = database.cardioEntries(from: start, to: end).reduce(0) { $0 + $1.duration }
         return Int((seconds / 60).rounded())
+    }
+
+    /// Every cardio effort from cardio sessions that ended in `start..<end`.
+    func cardioEntries(from start: Date, to end: Date) -> [LoggedCardio] {
+        database.cardioEntries(from: start, to: end)
     }
 
     /// Every time an exercise beat its best set from all earlier sessions,

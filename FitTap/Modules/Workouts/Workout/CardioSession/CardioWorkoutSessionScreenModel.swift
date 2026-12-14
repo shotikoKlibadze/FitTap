@@ -9,8 +9,11 @@ import Foundation
 /// the gauge the knob sits, how long the zone has been held, how long the
 /// run has spent in each zone, and the numbers as text.
 ///
-/// Finishing writes what was measured, time in each zone included, into
-/// the session's first cardio exercise and stamps the end. Ending early throws the session away, like
+/// While it runs, it also keeps what the screen doesn't show: the distance
+/// covered in each zone, the average heart rate, and a sample of heart
+/// rate, speed and distance about every ten seconds. Finishing writes all
+/// of it, time in each zone included, into the session's first cardio
+/// exercise and stamps the end. Ending early throws the session away, like
 /// a strength workout: one started just now is removed, a planned one goes
 /// back to planned.
 ///
@@ -37,6 +40,18 @@ final class CardioWorkoutSessionScreenModel {
     /// Seconds spent in each zone (keyed from 1) before the current stay in
     /// `zone`. Time without a heart rate counts toward none.
     private var zoneTimes: [Int: TimeInterval] = [:]
+    /// Metres covered in each zone (keyed from 1). Distance gained without a
+    /// heart rate counts toward none.
+    private var zoneMeters: [Int: Double] = [:]
+    /// Heart rate × seconds, and the seconds it covers, for the average.
+    private var heartRateSum: Double = 0
+    private var heartRateSeconds: TimeInterval = 0
+    /// When the current heart rate was read, for weighting the average.
+    private var heartRateSince: Date?
+    /// A sample about every `sampleInterval` seconds.
+    private var timeline: [CardioSample] = []
+    private var lastSampleAt: Date?
+    private static let sampleInterval: TimeInterval = 10
 
     /// Active kilocalories so far.
     private var activeEnergy: Double?
@@ -120,6 +135,13 @@ final class CardioWorkoutSessionScreenModel {
     /// stay, so a run finished on the Watch can still be saved with them.
     private func take(_ readings: Readings?) {
         guard let readings else { return }
+        let now = Date.now
+        // New distance belongs to the zone the run was in while covering it.
+        if let zone, let new = readings.distance, let old = distance, new > old {
+            zoneMeters[zone, default: 0] += new - old
+        }
+        addHeartRate(until: now)
+        heartRateSince = readings.heartRate == nil ? nil : now
         activeEnergy = readings.activeEnergy
         distance = readings.distance
         speed = readings.speed
@@ -127,14 +149,38 @@ final class CardioWorkoutSessionScreenModel {
             zones = health
         }
         heartRate = readings.heartRate
+        sampleIfDue(at: now)
         let current = readings.heartRate.map(zones.zone(for:))
         guard current != zone else { return }
-        let now = Date.now
         if let zone, let zoneEnteredAt {
             zoneTimes[zone, default: 0] += now.timeIntervalSince(zoneEnteredAt)
         }
         zone = current
         zoneEnteredAt = current == nil ? nil : now
+    }
+
+    /// Adds the heart rate held since it was read to the average.
+    private func addHeartRate(until date: Date) {
+        guard let heartRate, let heartRateSince else { return }
+        let seconds = max(date.timeIntervalSince(heartRateSince), 0)
+        heartRateSum += heartRate * seconds
+        heartRateSeconds += seconds
+    }
+
+    /// Keeps a sample of the readings when the last is old enough.
+    private func sampleIfDue(at date: Date) {
+        if let lastSampleAt, date.timeIntervalSince(lastSampleAt) < Self.sampleInterval { return }
+        timeline.append(sample(at: date))
+        lastSampleAt = date
+    }
+
+    private func sample(at date: Date) -> CardioSample {
+        CardioSample(
+            offset: max(date.timeIntervalSince(startedAt), 0),
+            heartRate: heartRate,
+            speed: speed,
+            distance: distance,
+        )
     }
 
     // MARK: - What the screen shows
@@ -225,12 +271,12 @@ final class CardioWorkoutSessionScreenModel {
 
     /// Turns the workout's first cardio exercise from a plan into what
     /// happened: the real duration and start, and, when the Watch measured
-    /// them, the distance, the average speed over the whole run, and the
-    /// time in each heart-rate zone (with the zones it was counted against).
+    /// them, the distance, the active calories, the average heart rate, the
+    /// time and distance in each heart-rate zone (with the zones they were counted against), and
+    /// the timeline of samples.
     ///
     /// What wasn't measured stays as planned. Without a Watch there is no
-    /// distance, and the planned speed (the treadmill setting the user
-    /// chose) is still the best guess.
+    /// distance.
     ///
     /// > Important: The whole run goes to one exercise. A cardio workout
     /// > with several exercises keeps the planned values of the others.
@@ -245,9 +291,6 @@ final class CardioWorkoutSessionScreenModel {
         entry.startedAt = startedAt
         if let distance, distance > 0 {
             entry.distanceMeters = distance
-            if duration > 0 {
-                entry.speedKmh = distance / duration * 3.6
-            }
         }
         var times = zoneTimes
         if let zone, let zoneEnteredAt {
@@ -255,7 +298,20 @@ final class CardioWorkoutSessionScreenModel {
         }
         if times.values.contains(where: { $0 > 0 }) {
             entry.zoneSeconds = (1...zones.count).map { times[$0] ?? 0 }
+            entry.zoneMeters = (1...zones.count).map { zoneMeters[$0] ?? 0 }
             entry.zoneLowerBounds = zones.lowerBounds
+        }
+        addHeartRate(until: endedAt)
+        heartRateSince = nil
+        if heartRateSeconds > 0 {
+            entry.averageHeartRate = heartRateSum / heartRateSeconds
+        }
+        if let activeEnergy, activeEnergy > 0 {
+            entry.activeEnergy = activeEnergy
+        }
+        let samples = timeline + [sample(at: endedAt)]
+        if samples.contains(where: { $0.heartRate != nil || $0.speed != nil || $0.distance != nil }) {
+            entry.timeline = samples
         }
         session.workout.exercises[index].cardio = entry
     }
