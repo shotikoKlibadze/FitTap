@@ -16,7 +16,7 @@ import FoundationModels
 /// answered by `BriefSlotCheck`.
 @Generable
 struct BriefCopy {
-    @Guide(description: "One short paragraph of 3 sentences analysing the progression")
+    @Guide(description: "One paragraph of 6 sentences: how it has gone, then how to move forward and why")
     var analysis: String
 
     @Guide(description: "What you would do for the next sessions")

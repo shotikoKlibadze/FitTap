@@ -61,9 +61,10 @@ struct CoachAnalysisView: View {
                 // Identified by position, not by text: a paragraph that is
                 // still being written stays the same view while it grows.
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                    // The coach's words wear the AI gold.
                     Text(paragraph)
                         .font(FTFonts.body)
-                        .foregroundStyle(FTColors.textPrimary)
+                        .foregroundStyle(FTColors.aiGold)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !options.isEmpty {

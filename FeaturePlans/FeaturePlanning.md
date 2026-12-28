@@ -20,7 +20,7 @@ Positioning line: *"Other apps added an AI to talk to. FitTap's AI just saves yo
 ## Feature list
 
 - **Logging:** tap-to-log chips · smart defaults from history · repeat last set · sensible increments · load modes · kg/lb · cardio and timed entries · bodyweight exercises · auto rest timer · quick notes
-- **Workouts:** templates · start from template or empty · exercise catalog + custom exercises · search and recents · reorder and swap mid-session · session status · simple weekly schedule
+- **Workouts:** templates · start from template or empty · exercise catalog + custom exercises · search and recents · reorder and swap mid-session · session status · simple weekly schedule · workout growth milestones (idea)
 - **Home:** today card · streak and consistency · last session glance · one nudge slot
 - **Statistics:** per-exercise progress · auto PRs · volume and frequency per muscle · cardio trends · calendar · optional body weight log
 - **Watch:** wrist logging · rest timer haptics · HKWorkoutSession recording · start from iPhone · mirrored session · live sync · effort rating · auto start/stop detection
@@ -105,6 +105,7 @@ Shota's indoor run, recorded by Apple Watch in Apple's Workout app. It's the bas
 | **Session status** | Planned, done, missed. (`WorkoutSessionStatus` exists.) | Lets Home show "today" and the calendar show consistency. |
 | **Planned sessions / simple schedule** | Assign templates to days of the week. Home shows what's next. | Defaults over configuration; no periodization editor. |
 | **Missed-day reshuffle** | Standout 2: a missed planned session offers a one-tap move of it and the rest of the week. Shown at most once per missed session; ignoring it leaves it as missed. | The plan survives real life without the user redoing it. |
+| **Workout growth milestones** *(idea, 2026-12-27, to discuss)* | When the user adds an exercise to a workout they already do (Chest Day goes from 5 exercises to 6), FitTap records it as a milestone: the workout grew, so they now fit more into one session or one hour. Open questions: where it shows (the workout's details, the finished-workout screen, Stats, a coach nudge), whether a swap or a removal counts, and whether the session time is compared ("6 exercises in 58 min, was 5 in 60"). Nothing built. | A kind of progress that weights and reps miss: more work in the same time. |
 
 ## 3. Home
 

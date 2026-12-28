@@ -17,9 +17,17 @@ struct ExerciseProgressScreen: View {
             personalBest: screenModel.personalBest,
             chartBars: screenModel.chartBars,
             sessions: screenModel.sessions,
+            planCard: screenModel.planCard,
             onTapCoachAnalysis: screenModel.didTapCoachAnalysis,
+            onTapPlanReps: screenModel.didTapPlanReps,
+            onTapPlanWeight: screenModel.didTapPlanWeight,
+            onTapAdopt: handleAdopt,
         )
         .navigate(to: $screenModel.destination)
+        // The same picker sheet workout creation uses for reps and weight.
+        .bottomSheet(item: $screenModel.planPicker, height: { _ in SetValuePickerMetrics.sheetHeight }) { context in
+            SetValuePickerScreen(context: context, onPick: screenModel.applyPlanValue)
+        }
         // Read on first show and whenever a session is saved.
         .task(id: screenModel.dataRevision) {
             screenModel.reload()
@@ -28,6 +36,10 @@ struct ExerciseProgressScreen: View {
             title: screenModel.title,
             leading: AppToolbarButton(.back, action: handleBack),
         )
+    }
+
+    private func handleAdopt() {
+        Task { await screenModel.adopt() }
     }
 
     private func handleBack() {

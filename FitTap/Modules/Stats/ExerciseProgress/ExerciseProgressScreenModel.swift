@@ -3,8 +3,19 @@ import FactoryKit
 import Foundation
 
 /// One exercise's progression, opened from the Stats tab: whether the coach
-/// has something to say about it, the personal best, and every session the
-/// exercise was logged in, newest first.
+/// has something to say about it, the personal best, the sessions as a
+/// chart with a card under it to change the exercise's reps and weight,
+/// and every session the exercise was logged in, newest first.
+///
+/// The reps and weight card works as the coach brief's Custom card does:
+/// it starts on what the user does now (the latest session's weight and
+/// reps, or the workouts' plan when that session had no single weight),
+/// its two numbers open the picker workout creation uses, and Adopt plans
+/// every set of the exercise at them in every workout that has it, and on
+/// planned days that keep their own copy
+/// (`WorkoutStore.plan(exercise:weight:reps:)`). How many sets there are
+/// stays the same, and logged workouts stay as they were. Only weighted
+/// lifts get the card: a workout's plan is a weight and reps.
 @MainActor
 @Observable
 final class ExerciseProgressScreenModel {
@@ -26,7 +37,21 @@ final class ExerciseProgressScreenModel {
     private(set) var sessions: [ExerciseSessionItem] = []
     var destination: ExerciseProgressScreenDestination?
 
+    /// What the user does now: weight and reps. Nil before the exercise
+    /// is logged, and for anything but a weighted lift.
+    private var currentPlan: (weight: Double, reps: Int)?
+    /// The numbers on the card, which Adopt plans.
+    private var draftPlan: (weight: Double, reps: Int)?
+    /// The reps or weight picker, open over the screen.
+    var planPicker: SetValuePickerContext?
+    /// True for the moment after Adopt is tapped, while the button shows
+    /// its spinner.
+    private(set) var isAdopting = false
+    /// What the last Adopt changed; cleared once a number is picked again.
+    private(set) var adoptedNote: String?
+
     @ObservationIgnored @Injected(\.statsStore) private var statsStore
+    @ObservationIgnored @Injected(\.workoutStore) private var workoutStore
     @ObservationIgnored @Injected(\.exerciseStore) private var exerciseStore
     @ObservationIgnored @Injected(\.coachAI) private var coachAI
 
@@ -56,6 +81,10 @@ final class ExerciseProgressScreenModel {
         chartBars = bars(for: logs)
         showsCoachAnalysis = logs.count >= CoachEngine.minimumSessions
         isCoachAvailable = coachAI.writesBrief
+        currentPlan = exercise?.kind == .weightlifting ? currentWeightAndReps(latest: logs.first) : nil
+        if draftPlan == nil || isCurrentDraft {
+            draftPlan = currentPlan
+        }
     }
 
     /// The Coach button opens the coach's brief, written by the standard
@@ -68,6 +97,101 @@ final class ExerciseProgressScreenModel {
         destination = .coachAnalysis(exerciseID: exerciseID)
     }
 
+    // MARK: - Reps and weight
+
+    /// The reps and weight card, or nil when it doesn't show.
+    var planCard: PlanCardItem? {
+        guard let draftPlan else { return nil }
+        let changed = !isCurrentDraft
+        return PlanCardItem(
+            current: currentPlan.map { "\($0.reps) × \(load($0.weight))" } ?? "",
+            reps: draftPlan.reps == 1 ? "1 rep" : "\(draftPlan.reps) reps",
+            weight: load(draftPlan.weight),
+            adoptTitle: isAdopting || changed ? "Adopt \(draftPlan.reps) × \(load(draftPlan.weight))" : "Pick new reps or weight",
+            canAdopt: isAdopting || changed,
+            isAdopting: isAdopting,
+            caption: adoptedNote ?? (changed
+                ? "Changes \(title) in every workout that has it. Logged workouts stay as they were."
+                : "That's what you do now."),
+        )
+    }
+
+    private var isCurrentDraft: Bool {
+        guard let draftPlan, let currentPlan else { return draftPlan == nil && currentPlan == nil }
+        return draftPlan.weight == currentPlan.weight && draftPlan.reps == currentPlan.reps
+    }
+
+    /// The latest session's weight and reps. When that session had no
+    /// single weight, the workouts' stored plan stands in, as long as every
+    /// workout that plans the exercise agrees.
+    private func currentWeightAndReps(latest: ExerciseSessionLog?) -> (weight: Double, reps: Int)? {
+        guard let latest else { return nil }
+        if let weight = latest.straightWeight {
+            return (weight, latest.targetReps)
+        }
+        let planned = workoutStore.plans(ofExercise: exerciseID)
+        guard let first = planned.first, planned.allSatisfy({ $0.weight == first.weight && $0.reps == first.reps }) else {
+            return nil
+        }
+        return (first.weight, first.reps)
+    }
+
+    /// Opens the picker on the reps or the weight, starting on the card's
+    /// number.
+    func didTapPlanReps() {
+        openPlanPicker(.reps)
+    }
+
+    func didTapPlanWeight() {
+        openPlanPicker(.weight)
+    }
+
+    private func openPlanPicker(_ field: SetValuePickerContext.Field) {
+        guard let draftPlan else { return }
+        planPicker = SetValuePickerContext(
+            field: field,
+            workoutExerciseID: exerciseID,
+            setID: nil,
+            exerciseName: title,
+            setNumber: nil,
+            exerciseKind: exercise?.kind ?? .weightlifting,
+            loadMode: exercise?.loadMode,
+            currentValue: field == .reps ? Double(draftPlan.reps) : draftPlan.weight,
+        )
+    }
+
+    /// Takes the picked number into the card.
+    func applyPlanValue(_ edit: SetValueEdit) {
+        planPicker = nil
+        guard var draftPlan else { return }
+        switch edit.field {
+        case .reps: draftPlan.reps = max(1, Int(edit.value))
+        case .weight: draftPlan.weight = edit.value
+        case .duration, .distance, .holdTime: return
+        }
+        self.draftPlan = draftPlan
+        adoptedNote = nil
+    }
+
+    /// Plans the card's weight and reps into every workout with the
+    /// exercise, then waits a moment so the button can show it happened.
+    func adopt() async {
+        guard !isAdopting, !isCurrentDraft, let draftPlan else { return }
+        isAdopting = true
+        defer { isAdopting = false }
+        let names = workoutStore.plan(exercise: exerciseID, weight: draftPlan.weight, reps: draftPlan.reps)
+        currentPlan = draftPlan
+        adoptedNote = names.isEmpty
+            ? "No workout has \(title) right now, so nothing changed."
+            : "\(title) is now \(draftPlan.reps) × \(load(draftPlan.weight)) in \(names.formatted(.list(type: .and)))."
+        try? await Task.sleep(for: .seconds(1.2))
+    }
+
+    /// "27.5 kg /side", "12.5 kg /hand", "40 kg".
+    private func load(_ weight: Double) -> String {
+        LoadDisplayFormatter.displayString(for: weight, loadMode: exercise?.loadMode ?? .total, unit: .kg)
+    }
+
     // MARK: - Mapping
 
     /// Turns the newest sessions into chart bars, oldest first.
@@ -78,8 +202,10 @@ final class ExerciseProgressScreenModel {
     /// added weight, and in reps otherwise, so pull-ups done without
     /// weight aren't a row of zero-height bars.
     ///
-    /// A session with a failed set is red; every other one is green. The
-    /// personal best gets no bar of its own: it is written above the chart.
+    /// A session with a failed set is red; every other one is green. Each
+    /// bar carries the session's reps added up (none for a hold), which the
+    /// card can write above it. The personal best gets no bar of its own:
+    /// it is written above the chart.
     private func bars(for logs: [ExerciseSessionLog]) -> [SessionBar] {
         let recent = logs.prefix(SessionBarChart.maximumBars).reversed()
         let usesWeight = recent.contains { ($0.topSet?.weight ?? 0) > 0 }
@@ -95,6 +221,7 @@ final class ExerciseProgressScreenModel {
                 value: value,
                 label: log.date.formatted(.dateTime.month(.abbreviated).day()),
                 kind: log.hasFailedSet ? .failed : .clean,
+                reps: exercise?.kind == .hold ? nil : log.sets.reduce(0) { $0 + $1.reps },
             )
         }
     }
@@ -107,8 +234,12 @@ final class ExerciseProgressScreenModel {
             title: log.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()),
             value: load.value,
             valueSuffix: load.suffix,
-            sets: exercise?.kind == .hold ? "\(log.sets.count) sets" : "\(log.sets.count)×\(top.reps)",
-            failed: log.hasFailedSet,
+            sets: log.sets.map { set in
+                ExerciseSessionItem.SetResult(
+                    text: exercise?.kind == .hold ? HoldTimeFormatter.text(set.duration ?? 0) : "\(set.reps)",
+                    failed: set.failed,
+                )
+            },
             effort: log.effort,
         )
     }

@@ -12,11 +12,16 @@ struct OnboardingProgressStep: View {
 
     /// Newest first, as on an exercise's progress page.
     private static let sessions: [ExerciseSessionItem] = [
-        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 18", value: "20 kg", valueSuffix: "/side", sets: "4×8", failed: false, effort: .easy),
-        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 11", value: "20 kg", valueSuffix: "/side", sets: "4×8", failed: true, effort: nil),
-        ExerciseSessionItem(id: UUID(), title: "Fri, Oct 30", value: "20 kg", valueSuffix: "/side", sets: "4×8", failed: false, effort: .medium),
-        ExerciseSessionItem(id: UUID(), title: "Wed, Oct 21", value: "17.5 kg", valueSuffix: "/side", sets: "4×8", failed: false, effort: .easy),
+        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 18", value: "20 kg", valueSuffix: "/side", sets: sets([8, 8, 8, 8]), effort: .easy),
+        ExerciseSessionItem(id: UUID(), title: "Wed, Nov 11", value: "20 kg", valueSuffix: "/side", sets: sets([8, 8, 8, 6], failed: 3), effort: nil),
+        ExerciseSessionItem(id: UUID(), title: "Fri, Oct 30", value: "20 kg", valueSuffix: "/side", sets: sets([8, 8, 8, 8]), effort: .medium),
+        ExerciseSessionItem(id: UUID(), title: "Wed, Oct 21", value: "17.5 kg", valueSuffix: "/side", sets: sets([8, 8, 8, 8]), effort: .easy),
     ]
+
+    /// Sets of these reps; the one at `failed` (from 0) failed.
+    private static func sets(_ reps: [Int], failed: Int? = nil) -> [ExerciseSessionItem.SetResult] {
+        reps.enumerated().map { ExerciseSessionItem.SetResult(text: "\($1)", failed: $0 == failed) }
+    }
 
     var body: some View {
         VStack(spacing: 0) {

@@ -1,9 +1,10 @@
 import DesignSystem
 import SwiftUI
 
-/// One cardio session on the Cardio screen: the exercise, the day and a
-/// run's distance below it, and how long it took on the right. Tapping it
-/// opens the workout.
+/// One cardio session as its own card: a coloured rail (green for a run,
+/// blue otherwise), the headline big — a run's distance, else its time —
+/// with the exercise and day under it, and a run's time on the right.
+/// Tapping it opens the workout.
 struct CardioSessionRow: View {
     let item: CardioSessionItem
     let onTap: () -> Void
@@ -13,23 +14,36 @@ struct CardioSessionRow: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.name)
-                        .font(FTFonts.headline)
-                        .foregroundStyle(FTColors.textPrimary)
-                        .lineLimit(1)
-                    Text(item.detail)
+                Capsule()
+                    .fill(item.isRun ? FTColors.greenAccent : FTColors.blue)
+                    .frame(width: 3, height: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(item.headline)
+                            .font(FTFonts.title2Bold)
+                            .foregroundStyle(FTColors.textPrimary)
+                        Text(item.headlineUnit)
+                            .font(FTFonts.footnote)
+                            .foregroundStyle(FTColors.textSecondary)
+                    }
+                    Text(item.subtitle)
                         .font(FTFonts.footnote)
                         .foregroundStyle(FTColors.textSecondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
                 }
+                .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(item.total)
-                    .font(FTFonts.headlineBold)
-                    .foregroundStyle(FTColors.textPrimary)
-                    .monospacedDigit()
+                if let time = item.time {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(time)
+                            .font(FTFonts.subheadlineSemibold)
+                            .foregroundStyle(FTColors.textPrimary)
+                        Text("time")
+                            .font(FTFonts.caption2)
+                            .foregroundStyle(FTColors.textSecondary)
+                    }
+                }
             }
+            .monospacedDigit()
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 64)
@@ -42,7 +56,7 @@ struct CardioSessionRow: View {
 
 #if DEBUG
 private struct CardioSessionRowPreviewHost: View {
-    /// Tap a row to count the taps.
+    /// Tap a card to count the taps.
     @State private var taps = 0
 
     var body: some View {

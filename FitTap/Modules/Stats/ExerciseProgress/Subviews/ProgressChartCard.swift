@@ -2,11 +2,21 @@ import DesignSystem
 import SwiftUI
 
 /// The exercise's recent sessions as a bar chart on a card of its own,
-/// titled "Progression" with the legend on the right: how tall a bar is
-/// says how heavy the session was, its colour whether it went clean. The personal best lives in its
-/// own card above, so no bar is singled out for it.
+/// titled "Progression" with a Reps switch on the right: on, each bar has
+/// its session's reps written above it. How tall a bar is says how heavy
+/// the session was, its colour whether it went clean; the legend sits
+/// under the chart. The personal best lives in its own card above, so no
+/// bar is singled out for it. A hold's sessions have no reps, so the
+/// switch isn't offered for one.
 struct ProgressChartCard: View {
     let bars: [SessionBar]
+
+    /// Pure display choice, so the card keeps it itself.
+    @State private var showsReps = false
+
+    private var hasReps: Bool {
+        bars.contains { $0.reps != nil }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -15,9 +25,18 @@ struct ProgressChartCard: View {
                     .font(FTFonts.headline)
                     .foregroundStyle(FTColors.textPrimary)
                 Spacer(minLength: 8)
-                SessionBarLegend()
+                if hasReps {
+                    Toggle(isOn: $showsReps.animation(.smooth(duration: 0.25))) {
+                        Text("Reps")
+                            .font(FTFonts.subheadlineSemibold)
+                            .foregroundStyle(FTColors.textPrimary)
+                    }
+                    .fixedSize()
+                    .tint(FTColors.greenAccent)
+                }
             }
-            SessionBarChart(bars: bars)
+            SessionBarChart(bars: bars, showsReps: showsReps && hasReps)
+            SessionBarLegend()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

@@ -57,11 +57,11 @@ struct WorkoutSessionScreen: View {
             actions: [
                 AppAlertAction("This Session") {
                     screenModel.finish()
-                    close()
+                    closeFinished()
                 },
                 AppAlertAction("This Session + \(screenModel.title)") {
                     screenModel.finish(updatingWorkout: true)
-                    close()
+                    closeFinished()
                 },
             ],
         )
@@ -71,7 +71,7 @@ struct WorkoutSessionScreen: View {
         // The Watch finished the workout, or ended it early.
         .onChange(of: screenModel.endedElsewhere) { _, ending in
             switch ending {
-            case .finished: close()
+            case .finished: closeFinished()
             case .endedEarly: endWorkout()
             case nil: break
             }
@@ -86,7 +86,7 @@ struct WorkoutSessionScreen: View {
             return
         }
         screenModel.finish()
-        close()
+        closeFinished()
     }
 
     private func endWorkout() {
@@ -95,6 +95,14 @@ struct WorkoutSessionScreen: View {
     }
 
     private func close() {
+        navigator.dismiss()
+    }
+
+    /// A finished workout goes back to where it began — Home or Workouts —
+    /// not to the workout it was started from: the stack under the cover
+    /// returns to its root as the cover closes.
+    private func closeFinished() {
+        navigator.parentNavigator?.popAll()
         navigator.dismiss()
     }
 }

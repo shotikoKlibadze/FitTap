@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The key to `SessionBarChart`: "■ Clean" and "□ Failed a set", each
-/// swatch drawn like its bar. It sits beside the chart card's title, so
-/// the chart itself stays only bars.
+/// swatch drawn like its bar. The caller places it, under the chart on
+/// the exercise's progress card, so the chart itself stays only bars.
 public struct SessionBarLegend: View {
     public init() {}
 

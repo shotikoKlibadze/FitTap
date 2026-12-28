@@ -9,7 +9,7 @@ struct CardioSessionsScreen: View {
     @Environment(\.navigator) private var navigator
 
     var body: some View {
-        CardioSessionsView(items: screenModel.items, onTapSession: screenModel.didTapSession)
+        CardioSessionsView(sections: screenModel.sections, onTapSession: screenModel.didTapSession)
             // Read on first show and whenever a session is saved.
             .task(id: screenModel.dataRevision) {
                 screenModel.reload()

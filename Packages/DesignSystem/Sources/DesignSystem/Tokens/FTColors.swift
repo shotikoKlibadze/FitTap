@@ -20,7 +20,8 @@ public enum FTColors {
     /// only by a hairline and one shadow (see `elevatedSurface(in:)`).
     /// Used for: workout session cards on Home, workout list items, the plan
     /// calendar card, the set value pickers (reps, weight, duration, speed),
-    /// round buttons (✕, back), flat pills, unselected chips, tiles.
+    /// round buttons (✕, back), the Plan button's glass tint, flat pills,
+    /// unselected chips, tiles.
     /// rgb(28, 28, 30) dark / rgb(255, 255, 255) light.
     public static let surface = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
@@ -31,7 +32,7 @@ public enum FTColors {
     /// so it reads as the focus over the lightened screen behind it.
     /// Used for: every bottom sheet (Plan Day, the set value pickers, Add
     /// Exercise, New Exercise), the app alert, and as the glass tint of the
-    /// "End this workout?" card and the Plan pill and its calendar card.
+    /// "End this workout?" card and the Plan button's calendar card.
     /// rgb(8, 8, 8) dark / rgb(255, 255, 255) light.
     public static let sheetSurface = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark

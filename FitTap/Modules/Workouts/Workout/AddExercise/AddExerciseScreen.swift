@@ -31,7 +31,6 @@ struct AddExerciseScreen: View {
         .appToolbar(
             title: "Add Exercise",
             leading: AppToolbarButton(.back, action: handleBack),
-            trailing: AppToolbarButton(.confirm, action: handleConfirm),
         )
         .appAlert(
             isPresented: $isShowingDiscardAlert,

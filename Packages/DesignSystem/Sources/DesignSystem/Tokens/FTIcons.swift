@@ -16,6 +16,8 @@ public enum FTIcons {
     public static let chevronDown = Image(systemName: "chevron.down")
     public static let chevronUp = Image(systemName: "chevron.up")
     public static let trash = Image(systemName: "trash")
+    /// Planning a workout for a day.
+    public static let calendar = Image(systemName: "calendar")
     /// Trend arrows — a progression row's up, flat or down.
     public static let arrowUp = Image(systemName: "arrow.up")
     public static let arrowRight = Image(systemName: "arrow.right")

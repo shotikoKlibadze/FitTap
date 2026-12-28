@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The answer is kept short and always in the same shape (`BriefCopy`), so
 /// the same exercise can be given to several models and their answers
-/// compared part for part: a three-sentence analysis, then one choice for
+/// compared part for part: a six-sentence analysis, then one choice for
 /// each of three slots (recommended, harder, alternative), each with a
 /// name, a target, a reason and tags.
 ///
@@ -44,7 +44,7 @@ enum BriefPrompt {
         - A hold moves forward through longer time.
 
         Fill in:
-        - analysis: one short paragraph of 3 sentences.
+        - analysis: one paragraph of 6 sentences.
           Sentence 1: how far it has come, taken from the "Progress" line: from what to what, how much that is, \
         over how long, and whether that is good progress. For example: "Your load has risen from 20 kg to 27.5 kg \
         per side over 7 weeks, which is good progress." For a bodyweight exercise speak of reps, for a hold of time. \
@@ -52,6 +52,10 @@ enum BriefPrompt {
           Sentences 2 and 3: what the sets, the reps or times, the missed or failed sets and the effort ratings show: \
         what went through, what didn't, and how hard it feels now. For a weighted lift take this from the \
         "At each weight" lines.
+          Sentences 4 to 6: your own read as a coach, in your own words. What is driving the progress or holding it \
+        back, what would help it move forward from here (rest between sets, form, consistency, how often it is \
+        trained, when to push and when to wait), and why. Tie each point to what the log shows. Don't repeat the \
+        three choices below; this is the thinking behind them.
         - Three choices for the next sessions, one for each slot:
           recommended: what you would do. It may be repeating the same weight and reps, stepping up, or adding a rep.
           harder: a harder option than the recommended one: more weight, or the same weight for more reps. \

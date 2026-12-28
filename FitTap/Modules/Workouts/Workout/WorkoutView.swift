@@ -164,7 +164,12 @@ struct WorkoutView: View {
             }
             .overlay(alignment: .bottomLeading) {
                 if hasPlanSlot {
-                    GlassExpander(title: "Plan", isExpanded: $isPlanning, collapsedWidth: planButtonWidth) {
+                    GlassExpander(
+                        title: "Plan",
+                        icon: FTIcons.calendar,
+                        isExpanded: $isPlanning,
+                        collapsedWidth: planButtonWidth,
+                    ) {
                         PlanWorkoutCard(
                             title: planTitle,
                             date: $planDate,
@@ -199,8 +204,8 @@ struct WorkoutView: View {
     /// The drag session already announced, so its later updates stay quiet.
     @State private var liftedDrag: DragSession.ID?
 
-    /// About a third of the row, as in the design.
-    private let planButtonWidth: CGFloat = 112
+    /// As wide as it is tall: a round calendar button beside Start.
+    private let planButtonWidth = PillButtonSize.regular.height
     /// Just wide enough for "Delete", leaving Save the most room.
     private let deleteButtonWidth: CGFloat = 96
 
