@@ -527,8 +527,24 @@ final class WorkoutScreenModel {
     // MARK: - Exercises
 
     func didTapAddExercise() {
-        // A cardio workout goes straight to cardio activities.
-        destination = .addExercise(type == .cardio ? .cardio : .all)
+        // A cardio workout goes straight to cardio activities, and has no
+        // AMRAPs.
+        switch type {
+        case .cardio: destination = .addExercise(.cardio, amrap: .hidden)
+        case .strength: destination = .addExercise(.all, amrap: .offered)
+        }
+    }
+
+    /// "+ Add move" on an AMRAP card: Add Exercise opens in AMRAP mode, and
+    /// the picks join that block.
+    func didTapAddAMRAPMove(workoutExerciseID: UUID) {
+        destination = .addExercise(.all, amrap: .addingMoves(blockID: workoutExerciseID))
+    }
+
+    /// Moves picked in AMRAP mode: a new block, or more moves on an
+    /// existing one (see `addAMRAP(_:from:)`).
+    func addAMRAP(_ pick: AMRAPPick) {
+        exercises.addAMRAP(pick, from: catalog)
     }
 
     /// Each picked exercise arrives with a starter set (see `add(_:from:)`).
@@ -623,19 +639,26 @@ final class WorkoutScreenModel {
         }
     }
 
+    /// Reps or weight of a set — or, on an AMRAP card, of the move whose id
+    /// arrives as `setID`.
     private func openPicker(_ field: SetValuePickerContext.Field, workoutExerciseID: UUID, setID: UUID) {
-        guard
-            let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }),
-            let exercise = catalog[workoutExercise.exerciseID]
-        else { return }
+        guard let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }) else { return }
+        guard workoutExercise.amrap == nil else {
+            setValuePicker = .amrapMove(field, of: workoutExercise, moveID: setID, catalog: catalog)
+            return
+        }
+        guard let exercise = catalog[workoutExercise.exerciseID] else { return }
         setValuePicker = .set(field, of: workoutExercise, setID: setID, exercise: exercise)
     }
 
+    /// A cardio exercise's duration or distance — or an AMRAP block's time.
     private func openCardioPicker(_ field: SetValuePickerContext.Field, workoutExerciseID: UUID) {
-        guard
-            let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }),
-            let exercise = catalog[workoutExercise.exerciseID]
-        else { return }
+        guard let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }) else { return }
+        guard workoutExercise.amrap == nil else {
+            setValuePicker = .amrapMinutes(of: workoutExercise)
+            return
+        }
+        guard let exercise = catalog[workoutExercise.exerciseID] else { return }
         setValuePicker = .cardio(field, of: workoutExercise, exercise: exercise)
     }
 }

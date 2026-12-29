@@ -453,6 +453,7 @@ final class LiveWorkoutManager: NSObject {
                 session.workout.exercises[exercise].sets[set].loggedAt = nil
                 session.workout.exercises[exercise].sets[set].failed = false
             }
+            session.workout.exercises[exercise].amrap?.resetRun()
             session.workout.exercises[exercise].effort = nil
         }
         session.startedAt = nil

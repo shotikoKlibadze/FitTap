@@ -28,6 +28,9 @@ struct ExerciseListItem: View {
 
     let exercise: Exercise
     let isSelected: Bool
+    /// The pick's place in an ordered selection, shown in place of the
+    /// check: the moves of an AMRAP round. Nil where order means nothing.
+    var number: Int?
     var position: Position = .single
     let action: () -> Void
 
@@ -85,11 +88,18 @@ struct ExerciseListItem: View {
                 .fill(FTColors.greenAccent)
                 .frame(width: 26, height: 26)
                 .overlay {
-                    FTIcons.check
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 11, height: 11)
-                        .foregroundStyle(FTCoreColors.offWhite)
+                    if let number {
+                        Text("\(number)")
+                            .font(FTFonts.footnoteSemibold)
+                            .foregroundStyle(FTCoreColors.offWhite)
+                            .contentTransition(.numericText())
+                    } else {
+                        FTIcons.check
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 11, height: 11)
+                            .foregroundStyle(FTCoreColors.offWhite)
+                    }
                 }
         } else {
             Circle()

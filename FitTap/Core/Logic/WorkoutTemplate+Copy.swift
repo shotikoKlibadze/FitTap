@@ -15,6 +15,14 @@ extension WorkoutTemplate {
                     SetEntry(order: set.order, reps: set.reps, weight: set.weight, loggedAt: set.loggedAt, failed: set.failed, duration: set.duration)
                 },
                 cardio: exercise.cardio,
+                amrap: exercise.amrap.map { amrap in
+                    AMRAPEntry(
+                        minutes: amrap.minutes,
+                        moves: amrap.moves.map { AMRAPMove(exerciseID: $0.exerciseID, reps: $0.reps, weight: $0.weight) },
+                        rounds: amrap.rounds,
+                        run: amrap.run,
+                    )
+                },
                 effort: exercise.effort,
             )
         }

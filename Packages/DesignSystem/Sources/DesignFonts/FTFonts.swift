@@ -51,4 +51,9 @@ public enum FTFonts {
     /// heart rate on the cardio session. A fixed 84 pt, bold; it doesn't
     /// follow the text-size setting, because it already fills its gauge.
     public static let heroNumber = Font.system(size: 84, weight: .bold)
+
+    /// The number a card is about, read mid-workout at a glance: an AMRAP's
+    /// countdown and its rounds. A fixed 56 pt, bold, for the same reason as
+    /// `heroNumber`.
+    public static let cardNumber = Font.system(size: 56, weight: .bold)
 }

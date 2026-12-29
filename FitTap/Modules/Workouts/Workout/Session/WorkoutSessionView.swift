@@ -33,6 +33,9 @@ struct WorkoutSessionView: View {
     let catalog: [UUID: Exercise]
     /// The last time each exercise was done, by exercise id.
     let previous: [UUID: PreviousLog]
+    /// The rounds the last time each AMRAP block was done, by workout
+    /// exercise id.
+    var previousRounds: [UUID: Int] = [:]
     /// (workout exercise id, set id)
     let onTapReps: (UUID, UUID) -> Void
     let onTapWeight: (UUID, UUID) -> Void
@@ -169,7 +172,19 @@ struct WorkoutSessionView: View {
     /// Working out: the cards take every tap and hold, nothing reorders.
     private func sessionList(scroller: ScrollViewProxy) -> some View {
         ForEach($exercises) { $workoutExercise in
-            if let exercise = catalog[workoutExercise.exerciseID] {
+            if let amrap = workoutExercise.amrap {
+                SessionAMRAPCard(
+                    item: AMRAPCardItem(amrap, catalog: catalog),
+                    workoutExercise: $workoutExercise,
+                    previousRounds: previousRounds[workoutExercise.id],
+                    onRated: { scrollPast(workoutExercise.id, with: scroller) },
+                )
+                    .id(workoutExercise.id)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        cardHeights[workoutExercise.id] = height
+                    }
+                    .modifier(StackBehindSummary(summaryTop: summaryTop))
+            } else if let exercise = catalog[workoutExercise.exerciseID] {
                 SessionExerciseCard(
                     exercise: exercise,
                     workoutExercise: $workoutExercise,
@@ -198,7 +213,35 @@ struct WorkoutSessionView: View {
     private var editList: some View {
         VStack(spacing: 12) {
             ForEach(exercises) { workoutExercise in
-                if let exercise = catalog[workoutExercise.exerciseID] {
+                if let amrap = workoutExercise.amrap {
+                    // Time, reps and load can change mid-workout; moves are
+                    // only added while building the workout.
+                    AMRAPCard(
+                        item: AMRAPCardItem(amrap, catalog: catalog),
+                        mode: .edit,
+                        showsAddMove: false,
+                        onTapMinutes: { onTapDuration(workoutExercise.id) },
+                        onTapReps: { moveID in onTapReps(workoutExercise.id, moveID) },
+                        onTapWeight: { moveID in onTapWeight(workoutExercise.id, moveID) },
+                        onRemoveMove: { moveID in
+                            binding(for: workoutExercise).wrappedValue.amrap?.moves.removeAll { $0.id == moveID }
+                        },
+                    )
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            withAnimation(.smooth(duration: 0.25)) {
+                                onRemoveExercise(workoutExercise.id)
+                            }
+                        } label: {
+                            Label { Text("Delete") } icon: { FTIcons.trash }
+                                // Just the icon; "Delete" stays for VoiceOver.
+                                .labelStyle(.iconOnly)
+                        }
+                    }
+                    // The reorder container needs each row's id.
+                    .id(workoutExercise.id)
+                    .modifier(StackBehindSummary(summaryTop: summaryTop))
+                } else if let exercise = catalog[workoutExercise.exerciseID] {
                     // The workout editor's card: pills, a ✕ per set and
                     // "+ Add Set". No checks, so no hold for the drag to fight.
                     ExerciseCard(

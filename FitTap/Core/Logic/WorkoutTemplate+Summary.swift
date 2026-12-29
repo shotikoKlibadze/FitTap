@@ -8,7 +8,8 @@ extension WorkoutTemplate {
     }
 
     /// Cardio: the planned durations added up. Strength: about two and a half
-    /// minutes a set, rounded to the nearest five, never under five. Only a
+    /// minutes a set, rounded to the nearest five, never under five, plus the
+    /// time of any AMRAP blocks. Only a
     /// fallback for strength: once a workout has been done, screens show
     /// `typicalMinutes(ofWorkout:)` from its sessions instead.
     var estimatedMinutes: Int {
@@ -17,7 +18,10 @@ extension WorkoutTemplate {
             let seconds = exercises.compactMap(\.cardio).reduce(0) { $0 + $1.duration }
             return Int((seconds / 60).rounded())
         case .strength:
-            return max(5, Int((Double(setCount) * 2.5 / 5).rounded()) * 5)
+            // An AMRAP block runs for exactly its time, on top of the sets.
+            let amrapMinutes = exercises.compactMap(\.amrap?.minutes).reduce(0, +)
+            guard setCount > 0 else { return max(5, amrapMinutes) }
+            return max(5, Int((Double(setCount) * 2.5 / 5).rounded()) * 5) + amrapMinutes
         }
     }
 

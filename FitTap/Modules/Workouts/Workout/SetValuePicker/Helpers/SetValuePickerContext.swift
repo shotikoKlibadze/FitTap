@@ -17,10 +17,11 @@ struct SetValuePickerContext: Hashable, Sendable {
 
     let field: Field
     let workoutExerciseID: UUID
-    /// The set being edited; nil for cardio fields.
+    /// The set being edited — or, in an AMRAP block, the move. Nil for
+    /// cardio fields and an AMRAP's time.
     let setID: UUID?
     let exerciseName: String
-    /// 1-based, as shown on the card; nil for cardio fields.
+    /// 1-based, as shown on the card; nil for cardio fields and AMRAPs.
     let setNumber: Int?
     let exerciseKind: ExerciseKind
     let loadMode: LoadMode?
@@ -64,6 +65,40 @@ extension SetValuePickerContext {
             exerciseKind: exercise.kind,
             loadMode: nil,
             currentValue: field == .duration ? cardio.duration / 60 : cardio.distanceMeters.map { $0 / 1000 },
+        )
+    }
+
+    /// Reps or weight of one move in an AMRAP block, starting on its current
+    /// value; nil when the block or the move is gone.
+    static func amrapMove(_ field: Field, of block: WorkoutExercise, moveID: UUID, catalog: [UUID: Exercise]) -> Self? {
+        guard
+            let move = block.amrap?.moves.first(where: { $0.id == moveID }),
+            let exercise = catalog[move.exerciseID]
+        else { return nil }
+        return SetValuePickerContext(
+            field: field,
+            workoutExerciseID: block.id,
+            setID: moveID,
+            exerciseName: exercise.name,
+            setNumber: nil,
+            exerciseKind: exercise.kind,
+            loadMode: exercise.loadMode,
+            currentValue: field == .reps ? Double(move.reps) : move.weight,
+        )
+    }
+
+    /// How long an AMRAP block runs, in minutes; nil when it isn't one.
+    static func amrapMinutes(of block: WorkoutExercise) -> Self? {
+        guard let amrap = block.amrap else { return nil }
+        return SetValuePickerContext(
+            field: .duration,
+            workoutExerciseID: block.id,
+            setID: nil,
+            exerciseName: "AMRAP",
+            setNumber: nil,
+            exerciseKind: .bodyweight,
+            loadMode: nil,
+            currentValue: Double(amrap.minutes),
         )
     }
 }

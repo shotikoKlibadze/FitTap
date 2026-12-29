@@ -46,15 +46,18 @@ struct WorkoutView: View {
     let saveTitle: String
     let canSave: Bool
     let onTapAddExercise: () -> Void
-    /// (workout exercise id, set id)
+    /// (workout exercise id, set id) — on an AMRAP card, (block id, move id).
     let onTapReps: (UUID, UUID) -> Void
     let onTapWeight: (UUID, UUID) -> Void
-    /// Cardio duration / distance pill tapped for the workout exercise with this id.
+    /// Cardio duration / distance pill tapped for the workout exercise with
+    /// this id; an AMRAP card's time pill reports as duration.
     let onTapDuration: (UUID) -> Void
     let onTapDistance: (UUID) -> Void
     /// The ✦ button on an exercise card, with the exercise's catalog id.
     let onTapSuggestion: (UUID) -> Void
     let onRemoveExercise: (UUID) -> Void
+    /// "+ Add move" on the AMRAP card with this workout exercise id.
+    let onTapAddAMRAPMove: (UUID) -> Void
     let onTapSave: () -> Void
     let onTapStart: () -> Void
     let onTapPlanDay: () -> Void
@@ -340,11 +343,38 @@ struct WorkoutView: View {
         }
     }
 
+    /// One AMRAP block's card. Removing a move goes straight through the
+    /// binding, as removing a set does on an exercise card.
+    private func amrapRow(_ workoutExercise: WorkoutExercise, amrap: AMRAPEntry) -> some View {
+        let exerciseBinding = binding(for: workoutExercise)
+        return AMRAPCard(
+            item: AMRAPCardItem(amrap, catalog: catalog),
+            mode: isEditing ? .edit : .view,
+            onTapMinutes: { onTapDuration(workoutExercise.id) },
+            onTapReps: { moveID in onTapReps(workoutExercise.id, moveID) },
+            onTapWeight: { moveID in onTapWeight(workoutExercise.id, moveID) },
+            onRemoveMove: { moveID in
+                exerciseBinding.wrappedValue.amrap?.moves.removeAll { $0.id == moveID }
+            },
+            onTapAddMove: { onTapAddAMRAPMove(workoutExercise.id) },
+        )
+        // While editing, swipe left to delete the whole block.
+        .modifier(DeleteSwipeAction(isEnabled: isEditing) {
+            onRemoveExercise(workoutExercise.id)
+        })
+        // The reorder container needs each row's id.
+        .id(workoutExercise.id)
+        .transition(.opacity)
+    }
+
     /// One exercise's card, with its rating hanging underneath once every
-    /// set is completed and rated, shown as logged while reading.
+    /// set is completed and rated, shown as logged while reading. An AMRAP
+    /// block gets its own card.
     @ViewBuilder
     private func exerciseRow(_ workoutExercise: WorkoutExercise) -> some View {
-        if let exercise = catalog[workoutExercise.exerciseID] {
+        if let amrap = workoutExercise.amrap {
+            amrapRow(workoutExercise, amrap: amrap)
+        } else if let exercise = catalog[workoutExercise.exerciseID] {
             let exerciseBinding = binding(for: workoutExercise)
             VStack(spacing: 0) {
                 ExerciseCard(
@@ -447,6 +477,7 @@ private struct WorkoutViewPreviewHost: View {
                 onTapDistance: { _ in },
                 onTapSuggestion: { _ in },
                 onRemoveExercise: { id in exercises.removeAll { $0.id == id } },
+                onTapAddAMRAPMove: { _ in },
                 onTapSave: { modeIndex = 0 },
                 onTapStart: {},
                 onTapPlanDay: {},

@@ -32,6 +32,7 @@ struct WorkoutSessionScreen: View {
             exercises: $screenModel.exercises,
             catalog: screenModel.catalog,
             previous: screenModel.previous,
+            previousRounds: screenModel.previousRounds,
             onTapReps: screenModel.didTapReps,
             onTapWeight: screenModel.didTapWeight,
             onTapDuration: screenModel.didTapDuration,
@@ -44,6 +45,12 @@ struct WorkoutSessionScreen: View {
             onFinish: finish,
         )
         .navigate(to: $screenModel.destination)
+        // The screen stays on while an AMRAP's clock runs: the block is
+        // tapped once a round, which is too rarely to keep it awake.
+        .task(id: screenModel.amrapRunsUntil) {
+            await stayAwake(until: screenModel.amrapRunsUntil)
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .navigationCheckpoint(WorkoutCheckpoints.addExercises) { ids in
             screenModel.addExercises(ids)
         }
@@ -96,6 +103,21 @@ struct WorkoutSessionScreen: View {
 
     private func close() {
         navigator.dismiss()
+    }
+
+    /// Keeps the screen on until `end`, and a minute past it so "Time's
+    /// up" is still showing when the user looks; then lets it sleep again.
+    /// Pausing or ending the AMRAP restarts this with no end, which lets
+    /// the screen sleep at once.
+    private func stayAwake(until end: Date?) async {
+        guard let end, end > .now else {
+            UIApplication.shared.isIdleTimerDisabled = false
+            return
+        }
+        UIApplication.shared.isIdleTimerDisabled = true
+        // Cancelled: the run that replaced this one decides from here.
+        guard (try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 60))) != nil else { return }
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     /// A finished workout goes back to where it began — Home or Workouts —

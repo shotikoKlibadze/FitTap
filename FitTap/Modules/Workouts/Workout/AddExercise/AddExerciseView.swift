@@ -3,32 +3,48 @@ import SwiftUI
 
 struct AddExerciseView: View {
     @Binding var filter: AddExerciseFilter
+    /// "56 Exercises", or what to do in AMRAP mode.
+    let listTitle: String
     let exercises: [Exercise]
     let selectedIDs: Set<UUID>
+    /// Each pick's place in an AMRAP round; empty outside AMRAP mode.
+    var pickNumbers: [UUID: Int] = [:]
+    /// The mode picker pinned ahead of the chips.
+    var showsModePicker = false
+    /// How the picks go into the workout.
+    @Binding var mode: AddExerciseMode
+    var showsCardioChip = true
+    /// The bottom button's title: what a tap will add.
+    let addTitle: String
     let onToggleExercise: (UUID) -> Void
     /// Swiped left and tapped Delete on a row.
     let onDeleteExercise: (UUID) -> Void
-    let onTapCreateExercise: () -> Void
     let onTapAdd: () -> Void
 
-    private var addTitle: String {
-        switch selectedIDs.count {
-        case 0: "Add Exercises"
-        case 1: "Add 1 Exercise · 1 set"
-        default: "Add \(selectedIDs.count) Exercises · 1 set each"
-        }
+    /// Width of the mode picker's chip, pinned ahead of the filter chips.
+    @State private var pickerWidth: CGFloat = 0
+
+    /// Where the filter chips start: past the gutter, and past the pinned
+    /// picker and a chip gap when it's shown.
+    private var chipsLeading: CGFloat {
+        showsModePicker ? 16 + pickerWidth + 8 : 16
     }
+
+    /// The open picker: its header, three rows and the list's padding.
+    private static let modePickerHeight: CGFloat = 41 + 3 * 36 + 8
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SectionHeader(title: "\(exercises.count) Exercises")
+                SectionHeader(title: listTitle)
+                    .contentTransition(.opacity)
 
                 VStack(spacing: 0) {
                     ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
                         ExerciseListItem(
                             exercise: exercise,
                             isSelected: selectedIDs.contains(exercise.id),
+                            number: pickNumbers[exercise.id],
                             position: position(index),
                         ) {
                             onToggleExercise(exercise.id)
@@ -76,7 +92,7 @@ struct AddExerciseView: View {
         .background(FTColors.background)
     }
 
-    /// The create button stays put; the chips scroll underneath it.
+    /// The mode picker stays put; the filter chips scroll away under it.
     private var filterBar: some View {
         ZStack(alignment: .leading) {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -85,8 +101,11 @@ struct AddExerciseView: View {
                         filter = .all
                     }
                     // Right after All, so a cardio workout opening on it shows it.
-                    Chip(title: "Cardio", isSelected: filter == .cardio) {
-                        filter = .cardio
+                    if showsCardioChip {
+                        Chip(title: "Cardio", isSelected: filter == .cardio) {
+                            filter = .cardio
+                        }
+                        .transition(.opacity)
                     }
                     ForEach(MuscleGroup.exerciseGroups, id: \.self) { group in
                         Chip(title: group.displayName, isSelected: filter == .muscle(group)) {
@@ -95,23 +114,36 @@ struct AddExerciseView: View {
                     }
                 }
             }
-            .contentMargins(.leading, 64, for: .scrollContent)
+            .contentMargins(.leading, chipsLeading, for: .scrollContent)
             .contentMargins(.trailing, 16, for: .scrollContent)
+            // Chips are cut off just before the pinned picker instead of
+            // being hidden by a solid block, so the bar's one fade shows
+            // behind the picker exactly as it does behind the chips.
+            .mask {
+                Rectangle()
+                    .padding(.leading, showsModePicker ? chipsLeading - 4 : 0)
+            }
 
-            // Opaque block to the screen edge so chips vanish under the button.
-            FTColors.background
-                .frame(width: 64)
-                .frame(height: 40)
-
-            RoundButton(
-                icon: .add,
-                style: .normal,
-                iconColor: FTColors.yellow,
-                backgroundColor: FTColors.surface, // same fill as the chips
-                action: onTapCreateExercise,
-            )
+            if showsModePicker {
+                // Grows in place into the list of modes, like the muscle
+                // pickers on New Exercise. Picking the chosen mode again
+                // clears it, which here means back to Default.
+                ChipPicker(
+                    placeholder: "Add as",
+                    options: AddExerciseMode.allCases,
+                    selection: Binding(get: { mode }, set: { mode = $0 ?? .normal }),
+                    title: \.title,
+                    style: .chip,
+                    icon: { $0 == .amrap ? FTIcons.timer : nil },
+                    isAccented: \.groupsPicks,
+                    openHeight: Self.modePickerHeight,
+                )
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pickerWidth = $0 }
                 .padding(.leading, 16)
+            }
         }
+        .animation(.smooth(duration: 0.25), value: mode)
+        .animation(.smooth(duration: 0.25), value: pickerWidth)
     }
 
     private func position(_ index: Int) -> ExerciseListItem.Position {
@@ -125,30 +157,46 @@ struct AddExerciseView: View {
 #if DEBUG
 private struct AddExerciseViewPreviewHost: View {
     @State private var filter = AddExerciseFilter.muscle(.chest)
-    @State private var selectedIDs: Set<UUID> = []
+    @State private var picks: [UUID] = []
     @State private var deletedIDs: Set<UUID> = []
+    @State private var mode = AddExerciseMode.normal
+
+    private var isAMRAPOn: Bool { mode == .amrap }
 
     private var exercises: [Exercise] {
         ExerciseData.exercises
             .filter { !deletedIDs.contains($0.id) }
             .sorted { $0.name < $1.name }
             .filter(filter.includes)
+            .filter { !isAMRAPOn || $0.fitsAMRAP }
+    }
+
+    private var addTitle: String {
+        if isAMRAPOn { return picks.isEmpty ? "Create AMRAP" : "Create AMRAP · \(picks.count)" }
+        return picks.isEmpty ? "Add Exercises" : "Add \(picks.count) Exercises · 1 set each"
     }
 
     var body: some View {
         NavigationStack {
             AddExerciseView(
                 filter: $filter,
+                listTitle: isAMRAPOn ? "Pick the moves in order" : "\(exercises.count) Exercises",
                 exercises: exercises,
-                selectedIDs: selectedIDs,
+                selectedIDs: Set(picks),
+                pickNumbers: isAMRAPOn
+                    ? Dictionary(uniqueKeysWithValues: picks.enumerated().map { ($1, $0 + 1) })
+                    : [:],
+                showsModePicker: true,
+                mode: Binding(get: { mode }, set: { if $0.isAvailable { mode = $0 } }),
+                showsCardioChip: !isAMRAPOn,
+                addTitle: addTitle,
                 onToggleExercise: { id in
-                    if selectedIDs.contains(id) { selectedIDs.remove(id) } else { selectedIDs.insert(id) }
+                    if let index = picks.firstIndex(of: id) { picks.remove(at: index) } else { picks.append(id) }
                 },
                 onDeleteExercise: { id in
                     deletedIDs.insert(id)
-                    selectedIDs.remove(id)
+                    picks.removeAll { $0 == id }
                 },
-                onTapCreateExercise: {},
                 onTapAdd: {},
             )
         }

@@ -61,6 +61,7 @@ struct WorkoutScreen: View {
             onTapDistance: screenModel.didTapDistance,
             onTapSuggestion: screenModel.didTapSuggestion,
             onRemoveExercise: screenModel.removeExercise,
+            onTapAddAMRAPMove: screenModel.didTapAddAMRAPMove,
             onTapSave: handleSave,
             onTapStart: screenModel.didTapStartWorkout,
             onTapPlanDay: handlePlanDay,
@@ -76,6 +77,9 @@ struct WorkoutScreen: View {
         }
         .navigationCheckpoint(WorkoutCheckpoints.addExercises) { ids in
             screenModel.addExercises(ids)
+        }
+        .navigationCheckpoint(WorkoutCheckpoints.addAMRAP) { pick in
+            screenModel.addAMRAP(pick)
         }
         .bottomSheet(item: $screenModel.setValuePicker, height: { _ in SetValuePickerMetrics.sheetHeight }) { context in
             SetValuePickerScreen(context: context, onPick: screenModel.applySetValue)

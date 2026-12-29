@@ -38,6 +38,17 @@ final class WorkoutExerciseEntity {
     /// schema change.
     @Attribute(.externalStorage) var cardioTimelineData: Data?
 
+    /// An AMRAP block, present when `amrapMinutes` is set. See `AMRAPEntry`.
+    var amrapMinutes: Int?
+    /// Rounds completed; nil until logged. A column so stats can chart it.
+    var amrapRounds: Int?
+    /// `AMRAPEntry.moves` as JSON: a handful of moves, only ever read with
+    /// their block.
+    var amrapMovesData: Data?
+    /// `AMRAPEntry.run` as JSON: the count in progress, so a workout left
+    /// mid-AMRAP comes back with its rounds and its clock.
+    var amrapRunData: Data?
+
     var template: WorkoutTemplateEntity?
     var session: WorkoutSessionEntity?
 

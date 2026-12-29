@@ -16,6 +16,13 @@ public enum FTIcons {
     public static let chevronDown = Image(systemName: "chevron.down")
     public static let chevronUp = Image(systemName: "chevron.up")
     public static let trash = Image(systemName: "trash")
+    /// A timed block — the AMRAP switch and an AMRAP's time.
+    public static let timer = Image(systemName: "timer")
+    /// Starting, pausing and taking back a step of something timed.
+    public static let play = Image(systemName: "play.fill")
+    public static let pause = Image(systemName: "pause.fill")
+    public static let undo = Image(systemName: "arrow.uturn.backward")
+    public static let minus = Image(systemName: "minus")
     /// Planning a workout for a day.
     public static let calendar = Image(systemName: "calendar")
     /// Trend arrows — a progression row's up, flat or down.

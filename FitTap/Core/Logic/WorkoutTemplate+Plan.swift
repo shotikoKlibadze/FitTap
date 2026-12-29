@@ -4,7 +4,7 @@ extension WorkoutTemplate {
     /// The workout as a plan: the same exercises, order and planned values,
     /// with everything from doing it removed — check times, failed flags,
     /// ratings, start times, heart rate, calories, time and distance in each zone, the
-    /// run's timeline — and fresh
+    /// run's timeline, an AMRAP's rounds — and fresh
     /// entry ids. What gets written back to a workout when a session's
     /// changes are kept for it.
     func asPlan() -> WorkoutTemplate {
@@ -18,6 +18,7 @@ extension WorkoutTemplate {
             plan.exercises[exercise].cardio?.zoneLowerBounds = nil
             plan.exercises[exercise].cardio?.zoneMeters = nil
             plan.exercises[exercise].cardio?.timeline = nil
+            plan.exercises[exercise].amrap?.resetRun()
             for set in plan.exercises[exercise].sets.indices {
                 plan.exercises[exercise].sets[set].loggedAt = nil
                 plan.exercises[exercise].sets[set].failed = false
@@ -43,7 +44,12 @@ extension WorkoutTemplate {
             let cardio = exercise.cardio.map {
                 "\($0.duration)/\($0.distanceMeters.map { "\($0)" } ?? "-")"
             } ?? "-"
-            return "\(exercise.exerciseID)#\(sets)#\(cardio)"
+            let amrap = exercise.amrap.map { amrap in
+                "\(amrap.minutes)/" + amrap.moves
+                    .map { "\($0.exerciseID):\($0.reps):\($0.weight.map { "\($0)" } ?? "-")" }
+                    .joined(separator: ",")
+            } ?? "-"
+            return "\(exercise.exerciseID)#\(sets)#\(cardio)#\(amrap)"
         }
     }
 }

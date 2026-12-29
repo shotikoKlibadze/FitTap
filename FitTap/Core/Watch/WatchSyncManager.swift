@@ -161,7 +161,7 @@ final class WatchSyncManager: NSObject {
             let exercise = catalog[entry.exerciseID]
             return WatchExercise(
                 id: entry.id,
-                name: exercise?.name ?? "Exercise",
+                name: entry.amrap == nil ? (exercise?.name ?? "Exercise") : "AMRAP",
                 detail: detail(of: entry, exercise: exercise),
                 sets: entry.sets.sorted { $0.order < $1.order }.map { set in
                     WatchSet(id: set.id, title: title(of: set, exercise: exercise))
@@ -187,6 +187,10 @@ final class WatchSyncManager: NSObject {
     /// uses for a past session: "3 × 10 · 20 kg", "2 × 8 · BW", a hold
     /// "3 × 60 s". Cardio reads as its workout does: "30 min · 6 km".
     private static func detail(of entry: WorkoutExercise, exercise: Exercise?) -> String {
+        if let amrap = entry.amrap {
+            let moves = amrap.moves.count == 1 ? "1 move" : "\(amrap.moves.count) moves"
+            return "\(amrap.minutes) min · \(moves)"
+        }
         if let cardio = entry.cardio {
             var parts = ["\(Int((cardio.duration / 60).rounded())) min"]
             if let meters = cardio.distanceMeters, meters > 0 {

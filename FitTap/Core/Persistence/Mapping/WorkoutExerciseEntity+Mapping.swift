@@ -9,7 +9,18 @@ extension WorkoutExerciseEntity {
             order: order,
             sets: (sets ?? []).sorted { $0.order < $1.order }.map(\.setEntry),
             cardio: cardio,
+            amrap: amrap,
             effort: effortRaw.flatMap(Effort.init(rawValue:)),
+        )
+    }
+
+    private var amrap: AMRAPEntry? {
+        guard let amrapMinutes else { return nil }
+        return AMRAPEntry(
+            minutes: amrapMinutes,
+            moves: amrapMovesData.flatMap { try? JSONDecoder().decode([AMRAPMove].self, from: $0) } ?? [],
+            rounds: amrapRounds,
+            run: amrapRunData.flatMap { try? JSONDecoder().decode(AMRAPRun.self, from: $0) },
         )
     }
 
@@ -44,6 +55,10 @@ extension WorkoutExerciseEntity {
         cardioZoneMeters = exercise.cardio?.zoneMeters
         cardioActiveEnergy = exercise.cardio?.activeEnergy
         cardioTimelineData = exercise.cardio?.timeline.flatMap { try? JSONEncoder().encode($0) }
+        amrapMinutes = exercise.amrap?.minutes
+        amrapRounds = exercise.amrap?.rounds
+        amrapMovesData = exercise.amrap.flatMap { try? JSONEncoder().encode($0.moves) }
+        amrapRunData = exercise.amrap?.run.flatMap { try? JSONEncoder().encode($0) }
         sets = SetEntryEntity.sync(exercise.sets, existing: sets ?? [], in: context)
     }
 

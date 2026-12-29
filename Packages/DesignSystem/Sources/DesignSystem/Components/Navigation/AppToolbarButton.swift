@@ -8,10 +8,15 @@ public struct AppToolbarButton {
     }
 
     let label: Label
+    /// The glyph's colour; nil keeps the bar's usual one.
+    let tint: Color?
     let action: () -> Void
 
-    public init(_ icon: RoundButton.Icon, action: @escaping () -> Void) {
+    /// `tint` colours the glyph when it should stand out from the other
+    /// bar buttons — the yellow plus that creates something new.
+    public init(_ icon: RoundButton.Icon, tint: Color? = nil, action: @escaping () -> Void) {
         label = .icon(icon)
+        self.tint = tint
         self.action = action
     }
 
@@ -19,6 +24,7 @@ public struct AppToolbarButton {
     /// glass capsule grows with it.
     public init(title: String, action: @escaping () -> Void) {
         label = .text(title)
+        tint = nil
         self.action = action
     }
 }

@@ -89,7 +89,7 @@ private struct AppToolbarIconButton: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 16, height: 16)
-                    .foregroundStyle(FTColors.textPrimary)
+                    .foregroundStyle(button.tint ?? FTColors.textPrimary)
                     .frame(width: 35, height: 35)
                     .contentShape(Rectangle())
             case .text(let title):

@@ -196,7 +196,15 @@ final class WorkoutDetailsScreenModel {
     private func logItem(_ workoutExercise: WorkoutExercise, isNewBest: Bool) -> WorkoutExerciseLogItem {
         let exercise = exerciseStore.exercise(id: workoutExercise.exerciseID)
         let chips: [WorkoutSetChip]
-        if let cardio = workoutExercise.cardio {
+        if let amrap = workoutExercise.amrap {
+            // "8 rounds · 20 min" once logged; just the time when it wasn't done.
+            let text = amrap.rounds.map { "\($0 == 1 ? "1 round" : "\($0) rounds") · \(amrap.minutes) min" }
+            chips = [WorkoutSetChip(
+                id: workoutExercise.id,
+                text: text ?? "\(amrap.minutes) min",
+                style: amrap.rounds == nil ? .notDone : .done,
+            )]
+        } else if let cardio = workoutExercise.cardio {
             chips = [WorkoutSetChip(id: workoutExercise.id, text: Self.cardioText(cardio), style: .done)]
         } else {
             chips = workoutExercise.sets.sorted { $0.order < $1.order }.map { set in
@@ -206,10 +214,11 @@ final class WorkoutDetailsScreenModel {
         }
         return WorkoutExerciseLogItem(
             id: workoutExercise.id,
-            name: exercise?.name ?? "Exercise",
+            name: workoutExercise.amrap == nil ? (exercise?.name ?? "Exercise") : "AMRAP",
             isNewBest: isNewBest,
             effort: workoutExercise.effort,
-            isNotDone: workoutExercise.cardio == nil && !workoutExercise.sets.isEmpty && workoutExercise.sets.allSatisfy { $0.loggedAt == nil },
+            isNotDone: workoutExercise.amrap.map { $0.rounds == nil }
+                ?? (workoutExercise.cardio == nil && !workoutExercise.sets.isEmpty && workoutExercise.sets.allSatisfy { $0.loggedAt == nil }),
             chips: chips,
         )
     }

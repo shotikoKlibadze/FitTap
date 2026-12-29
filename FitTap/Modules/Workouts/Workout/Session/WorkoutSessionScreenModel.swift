@@ -34,6 +34,10 @@ final class WorkoutSessionScreenModel {
     /// The last time each exercise was done before this session, by
     /// exercise id. Exercises done for the first time have none.
     private(set) var previous: [UUID: PreviousLog] = [:]
+    /// The rounds the last time each AMRAP block was done, by the block's
+    /// workout exercise id. Only the same AMRAP counts: same time, moves,
+    /// reps and loads.
+    private(set) var previousRounds: [UUID: Int] = [:]
     private var type: WorkoutType = .strength
 
     private let sessionID: UUID
@@ -138,6 +142,28 @@ final class WorkoutSessionScreenModel {
             result[exerciseID] = PreviousLog(log, exercise: exercise)
         }
         previous = result
+        loadPreviousRounds()
+    }
+
+    /// The newest finished session that logged the same AMRAP gives each
+    /// block its "Last: 7 rounds".
+    private func loadPreviousRounds() {
+        let blocks = exercises.filter { $0.amrap != nil }
+        guard !blocks.isEmpty else {
+            previousRounds = [:]
+            return
+        }
+        let logged = sessionStore.sessions
+            .filter { $0.id != sessionID && $0.endedAt != nil }
+            .sorted { ($0.endedAt ?? .distantPast) > ($1.endedAt ?? .distantPast) }
+            .flatMap { $0.workout.exercises.compactMap(\.amrap) }
+            .filter { $0.rounds != nil }
+        var result: [UUID: Int] = [:]
+        for block in blocks {
+            guard let amrap = block.amrap else { continue }
+            result[block.id] = logged.first { $0.hasSameRecipe(as: amrap) }?.rounds
+        }
+        previousRounds = result
     }
 
     /// Catalog lookup for the cards — exercises are referenced by id.
@@ -155,8 +181,22 @@ final class WorkoutSessionScreenModel {
         exercises.reduce(0) { $0 + $1.sets.filter { $0.loggedAt != nil }.count }
     }
 
+    private var amrapBlocks: [AMRAPEntry] {
+        exercises.compactMap(\.amrap)
+    }
+
+    /// Sets logged out of all sets, with each AMRAP block counting as one
+    /// more step: done once its rounds are confirmed.
     var progress: Double {
-        setCount == 0 ? 0 : Double(loggedCount) / Double(setCount)
+        let steps = setCount + amrapBlocks.count
+        let done = loggedCount + amrapBlocks.count { $0.rounds != nil }
+        return steps == 0 ? 0 : Double(done) / Double(steps)
+    }
+
+    /// An AMRAP's clock is running until then; nil when none is. The
+    /// screen stays awake for it, since the block is tapped once a round.
+    var amrapRunsUntil: Date? {
+        amrapBlocks.compactMap(\.run?.endsAt).max()
     }
 
     /// "3 of 7 sets".
@@ -164,10 +204,15 @@ final class WorkoutSessionScreenModel {
         "\(loggedCount) of \(setCount) sets"
     }
 
-    /// "2 exercises left" — exercises with a set still to log. Cardio has no
-    /// sets to log yet, so it doesn't count.
+    /// "2 exercises left" — exercises with a set still to log, and AMRAP
+    /// blocks without a result. Cardio has no sets to log yet, so it doesn't
+    /// count. While an AMRAP's clock is going, it says so.
     var progressSubtitle: String {
+        if amrapBlocks.contains(where: { $0.run?.endsAt != nil || $0.run?.secondsLeft != nil }) {
+            return "AMRAP running"
+        }
         let left = exercises.filter { $0.sets.contains { $0.loggedAt == nil } }.count
+            + amrapBlocks.count { $0.rounds == nil }
         switch left {
         case 0: return "All sets done"
         case 1: return "1 exercise left"
@@ -227,7 +272,8 @@ final class WorkoutSessionScreenModel {
 
     /// Nothing logged yet means nothing to lose — leaving needn't ask.
     var hasLoggedSets: Bool {
-        loggedCount > 0
+        // An AMRAP being counted, or already confirmed, is logged work too.
+        loggedCount > 0 || amrapBlocks.contains { $0.rounds != nil || $0.run != nil }
     }
 
     /// "You've logged 3 of 7 sets. Unfinished workouts aren't saved."
@@ -249,6 +295,7 @@ final class WorkoutSessionScreenModel {
                 session.workout.exercises[exercise].sets[set].loggedAt = nil
                 session.workout.exercises[exercise].sets[set].failed = false
             }
+            session.workout.exercises[exercise].amrap?.resetRun()
         }
         session.startedAt = nil
         sessionStore.update(session)
@@ -273,6 +320,7 @@ final class WorkoutSessionScreenModel {
     /// (values, not what was logged), and the days following it show it.
     func finish(updatingWorkout: Bool = false) {
         isClosing = true
+        settleOpenAMRAPs()
         guard var session = sessionStore.session(id: sessionID) else { return }
         session.endedAt = .now
         sessionStore.update(session)
@@ -284,25 +332,48 @@ final class WorkoutSessionScreenModel {
 
     // MARK: - Helpers
 
+    /// An AMRAP still counting when the workout is finished keeps the rounds
+    /// it has; one with nothing counted goes back to not done.
+    private func settleOpenAMRAPs() {
+        var settled = exercises
+        for index in settled.indices {
+            guard let run = settled[index].amrap?.run else { continue }
+            if run.rounds > 0 {
+                settled[index].amrap?.confirm()
+            } else {
+                settled[index].amrap?.resetRun()
+            }
+        }
+        // One assignment, so it saves once — and only if something changed.
+        if settled != exercises { exercises = settled }
+    }
+
     private func save() {
         guard var session = sessionStore.session(id: sessionID) else { return }
         session.workout.exercises = exercises
         sessionStore.update(session)
     }
 
+    /// Reps or weight of a set — or, on an AMRAP card, of the move whose id
+    /// arrives as `setID`.
     private func openPicker(_ field: SetValuePickerContext.Field, workoutExerciseID: UUID, setID: UUID) {
-        guard
-            let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }),
-            let exercise = catalog[workoutExercise.exerciseID]
-        else { return }
+        guard let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }) else { return }
+        guard workoutExercise.amrap == nil else {
+            setValuePicker = .amrapMove(field, of: workoutExercise, moveID: setID, catalog: catalog)
+            return
+        }
+        guard let exercise = catalog[workoutExercise.exerciseID] else { return }
         setValuePicker = .set(field, of: workoutExercise, setID: setID, exercise: exercise)
     }
 
+    /// A cardio exercise's duration or distance — or an AMRAP block's time.
     private func openCardioPicker(_ field: SetValuePickerContext.Field, workoutExerciseID: UUID) {
-        guard
-            let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }),
-            let exercise = catalog[workoutExercise.exerciseID]
-        else { return }
+        guard let workoutExercise = exercises.first(where: { $0.id == workoutExerciseID }) else { return }
+        guard workoutExercise.amrap == nil else {
+            setValuePicker = .amrapMinutes(of: workoutExercise)
+            return
+        }
+        guard let exercise = catalog[workoutExercise.exerciseID] else { return }
         setValuePicker = .cardio(field, of: workoutExercise, exercise: exercise)
     }
 }

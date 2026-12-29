@@ -7,19 +7,25 @@ struct AddExerciseScreen: View {
     @State private var isShowingDiscardAlert = false
     @Environment(\.navigator) private var navigator
 
-    /// `filter` is the chip the list opens on.
-    init(filter: AddExerciseFilter = .all) {
-        _screenModel = State(initialValue: AddExerciseScreenModel(filter: filter))
+    /// `filter` is the chip the list opens on; `amrap` says whether the
+    /// mode picker (Default / AMRAP / Superset) is offered.
+    init(filter: AddExerciseFilter = .all, amrap: AddExerciseAMRAP = .hidden) {
+        _screenModel = State(initialValue: AddExerciseScreenModel(filter: filter, amrap: amrap))
     }
 
     var body: some View {
         AddExerciseView(
             filter: $screenModel.filter,
+            listTitle: screenModel.listTitle,
             exercises: screenModel.exercises,
             selectedIDs: screenModel.selectedExerciseIDs,
+            pickNumbers: screenModel.pickNumbers,
+            showsModePicker: screenModel.showsModePicker,
+            mode: Binding(get: { screenModel.mode }, set: screenModel.selectMode),
+            showsCardioChip: screenModel.showsCardioChip,
+            addTitle: screenModel.addTitle,
             onToggleExercise: screenModel.toggleExercise,
             onDeleteExercise: screenModel.didSwipeDelete,
-            onTapCreateExercise: screenModel.didTapCreateExercise,
             onTapAdd: handleConfirm,
         )
         .bottomSheet(isPresented: $screenModel.isCreatingExercise, height: NewExerciseMetrics.sheetHeight) {
@@ -29,8 +35,10 @@ struct AddExerciseScreen: View {
             )
         }
         .appToolbar(
-            title: "Add Exercise",
+            title: screenModel.toolbarTitle,
             leading: AppToolbarButton(.back, action: handleBack),
+            // Creates an exercise the catalog doesn't have.
+            trailing: AppToolbarButton(.add, tint: FTColors.yellow, action: screenModel.didTapCreateExercise),
         )
         .appAlert(
             isPresented: $isShowingDiscardAlert,
@@ -55,9 +63,12 @@ struct AddExerciseScreen: View {
     }
 
     private func handleConfirm() {
+        // returnToCheckpoint pops back to New Workout itself.
+        if let amrap = screenModel.amrapPick {
+            return navigator.returnToCheckpoint(WorkoutCheckpoints.addAMRAP, value: amrap)
+        }
         let picked = screenModel.pickedExerciseIDs
         guard !picked.isEmpty else { return handleClose() }
-        // returnToCheckpoint pops back to New Workout itself.
         navigator.returnToCheckpoint(WorkoutCheckpoints.addExercises, value: picked)
     }
 

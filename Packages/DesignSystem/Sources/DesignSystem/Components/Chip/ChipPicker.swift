@@ -11,6 +11,12 @@ public struct ChipPicker<Option: Hashable>: View {
     let options: [Option]
     @Binding var selection: Option?
     let title: (Option) -> String
+    var style: ChipPickerStyle = .field
+    /// A glyph ahead of the chosen title on the closed chip; nil for none.
+    var icon: (Option) -> Image? = { _ in nil }
+    /// Choices whose closed chip is filled green with off-white text — a
+    /// choice that switches something on, not just a value.
+    var isAccented: (Option) -> Bool = { _ in false }
     var openWidth: CGFloat = 200
     var openHeight: CGFloat = 220
 
@@ -19,6 +25,9 @@ public struct ChipPicker<Option: Hashable>: View {
         options: [Option],
         selection: Binding<Option?>,
         title: @escaping (Option) -> String,
+        style: ChipPickerStyle = .field,
+        icon: @escaping (Option) -> Image? = { _ in nil },
+        isAccented: @escaping (Option) -> Bool = { _ in false },
         openWidth: CGFloat = 200,
         openHeight: CGFloat = 220,
     ) {
@@ -26,6 +35,9 @@ public struct ChipPicker<Option: Hashable>: View {
         self.options = options
         _selection = selection
         self.title = title
+        self.style = style
+        self.icon = icon
+        self.isAccented = isAccented
         self.openWidth = openWidth
         self.openHeight = openHeight
     }
@@ -36,7 +48,11 @@ public struct ChipPicker<Option: Hashable>: View {
     @State private var isRaised = false
     @State private var chipSize: CGSize = .zero
 
-    private let chipHeight: CGFloat = 36
+    private var chipHeight: CGFloat { style.height }
+    /// The chosen option is an accented one: the closed chip turns green.
+    private var isAccentedChoice: Bool {
+        selection.map(isAccented) ?? false
+    }
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: isOpen ? 20 : chipHeight / 2, style: .continuous)
     }
@@ -51,13 +67,27 @@ public struct ChipPicker<Option: Hashable>: View {
     }
 
     private var chipLabel: some View {
-        Text(selection.map(title) ?? placeholder)
-            .font(selection == nil ? FTFonts.subheadline : FTFonts.subheadlineSemibold)
-            .foregroundStyle(selection == nil ? FTColors.textSecondary : FTColors.textPrimary)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 14)
-            .frame(height: chipHeight)
+        HStack(spacing: 6) {
+            if let icon = selection.flatMap(icon) {
+                icon
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+            }
+            Text(selection.map(title) ?? placeholder)
+                .font(selection == nil ? FTFonts.subheadline : FTFonts.subheadlineSemibold)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .foregroundStyle(labelColor)
+        .padding(.horizontal, 14)
+        .frame(height: chipHeight)
+    }
+
+    private var labelColor: Color {
+        if selection == nil { return FTColors.textSecondary }
+        // The green fill stays dark in both modes.
+        return isAccentedChoice ? FTCoreColors.offWhite : FTColors.textPrimary
     }
 
     private var card: some View {
@@ -78,10 +108,14 @@ public struct ChipPicker<Option: Hashable>: View {
         .clipShape(shape)
         .background {
             ZStack {
-                shape.fill(selection == nil ? Color.clear : FTColors.secondary)
+                shape.fill(selection == nil ? Color.clear : style.fill)
                 if isRaised {
                     shape.fill(FTColors.surface)
                 }
+                // Over the raised fill, so it fades with the open and the
+                // close instead of popping in when the close has finished.
+                shape.fill(FTColors.green)
+                    .opacity(isAccentedChoice && !isOpen ? 1 : 0)
             }
             // Same shadow as `elevatedSurface(in:)`, read from its level so
             // the open picker and the cards never drift apart.
@@ -197,7 +231,9 @@ private struct ChipPickerRow: View {
 private struct ChipPickerPreviewHost: View {
     @State private var primary: String? = "Chest"
     @State private var secondary: String?
+    @State private var mode: String? = "Default"
 
+    private let modes = ["Default", "AMRAP", "Superset"]
     private let muscles = ["Back", "Chest", "Shoulders", "Legs", "Abs", "Triceps", "Biceps", "Full Body"]
 
     var body: some View {
@@ -215,6 +251,24 @@ private struct ChipPickerPreviewHost: View {
                     selection: $secondary,
                     title: { $0 },
                 )
+            }
+            .zIndex(2)
+
+            // In a chip row: chip height and fill, with an icon and the
+            // green accent on the choices that switch a mode on.
+            HStack(spacing: 8) {
+                ChipPicker(
+                    placeholder: "Add as",
+                    options: modes,
+                    selection: $mode,
+                    title: { $0 },
+                    style: .chip,
+                    icon: { $0 == "AMRAP" ? FTIcons.timer : nil },
+                    isAccented: { $0 != "Default" },
+                    openHeight: 157,
+                )
+                Chip(title: "All", isSelected: true) {}
+                Chip(title: "Chest", isSelected: false) {}
             }
             .zIndex(1)
 
